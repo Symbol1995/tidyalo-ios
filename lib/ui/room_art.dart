@@ -23,7 +23,12 @@ class RoomView extends StatelessWidget {
 
 /// One cartoon item sprite, with a soft shadow so piles read as a heap.
 class ItemSprite extends StatelessWidget {
-  const ItemSprite(this.kind, {super.key, this.highlighted = false, this.dimmed = false});
+  const ItemSprite(
+    this.kind, {
+    super.key,
+    this.highlighted = false,
+    this.dimmed = false,
+  });
 
   final String kind;
   final bool highlighted;
@@ -46,11 +51,38 @@ class ItemSprite extends StatelessWidget {
             ),
           ),
         ),
-        Opacity(
-          opacity: dimmed ? 0.62 : 1,
-          child: Padding(
-            padding: const EdgeInsets.all(2),
-            child: Image.asset('assets/art/items/$kind.png', fit: BoxFit.contain, filterQuality: FilterQuality.medium),
+        Padding(
+          padding: const EdgeInsets.all(1),
+          child: ColorFiltered(
+            colorFilter: dimmed
+                ? const ColorFilter.matrix(<double>[
+                    0.78,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0.78,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0.78,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    1,
+                    0,
+                  ])
+                : const ColorFilter.mode(Color(0x00000000), BlendMode.dst),
+            child: Image.asset(
+              'assets/art/items/$kind.png',
+              fit: BoxFit.contain,
+              filterQuality: FilterQuality.medium,
+            ),
           ),
         ),
         if (highlighted)
@@ -77,7 +109,13 @@ class HomeHero extends StatelessWidget {
     return DecoratedBox(
       decoration: const BoxDecoration(
         borderRadius: BorderRadius.all(Radius.circular(32)),
-        boxShadow: [BoxShadow(color: Color(0x22000000), blurRadius: 18, offset: Offset(0, 8))],
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x22000000),
+            blurRadius: 18,
+            offset: Offset(0, 8),
+          ),
+        ],
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(32),
@@ -91,7 +129,10 @@ class HomeHero extends StatelessWidget {
                 top: 118.0 + (i ~/ 5) * 36 + math.sin(i * 1.4) * 8,
                 width: 58,
                 height: 58,
-                child: Transform.rotate(angle: ((i % 7) - 3) * 0.12, child: ItemSprite(kinds[i])),
+                child: Transform.rotate(
+                  angle: ((i % 7) - 3) * 0.12,
+                  child: ItemSprite(kinds[i]),
+                ),
               ),
           ],
         ),

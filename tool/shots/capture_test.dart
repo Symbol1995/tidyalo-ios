@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:tidyalo/core/game.dart';
 import 'package:tidyalo/main.dart';
 import 'package:tidyalo/services/ads_service.dart';
 import 'package:tidyalo/services/feedback.dart';
@@ -30,16 +31,29 @@ void main() {
       final dir = Directory('docs/store/screenshots/${shot.$1}');
       dir.createSync(recursive: true);
       final logical = Size(shot.$2.width / shot.$3, shot.$2.height / shot.$3);
-      await _frame(tester, logical, shot.$3, top: shot.$1 == 'iphone_6_7' ? 59 : 47);
+      await _frame(
+        tester,
+        logical,
+        shot.$3,
+        top: shot.$1 == 'iphone_6_7' ? 59 : 47,
+      );
 
-      await _home(tester, unlocked: 18, stars: {for (var i = 1; i <= 16; i++) i: (i % 3) + 1});
+      await _home(
+        tester,
+        unlocked: 18,
+        stars: {for (var i = 1; i <= 16; i++) i: (i % 3) + 1},
+      );
       await _save(tester, '${dir.path}/01_home.png', shot.$3);
 
       await tester.tap(find.byKey(const Key('open-map')));
       await tester.pumpAndSettle();
       await _save(tester, '${dir.path}/03_map.png', shot.$3);
 
-      await _home(tester, unlocked: 80, stars: {for (var i = 1; i <= 40; i++) i: (i % 3) + 1});
+      await _home(
+        tester,
+        unlocked: 80,
+        stars: {for (var i = 1; i <= 40; i++) i: (i % 3) + 1},
+      );
       await tester.tap(find.byKey(const Key('open-map')));
       await tester.pumpAndSettle();
       await _openNode(tester, 60);
@@ -54,7 +68,11 @@ void main() {
       await tester.tap(find.byType(BackButton).first);
       await tester.pumpAndSettle();
       await _openNode(tester, 1);
-      for (var i = 0; i < 80 && find.byKey(const Key('win-panel')).evaluate().isEmpty; i++) {
+      for (
+        var i = 0;
+        i < 80 && find.byKey(const Key('win-panel')).evaluate().isEmpty;
+        i++
+      ) {
         final key = find.byKey(Key('item-$i'));
         if (key.evaluate().isEmpty) continue;
         await tester.tap(key, warnIfMissed: false);
@@ -63,7 +81,12 @@ void main() {
       expect(find.byKey(const Key('win-panel')), findsOneWidget);
       await _save(tester, '${dir.path}/04_cleared.png', shot.$3);
 
-      await _home(tester, unlocked: 80, stars: {for (var i = 1; i <= 40; i++) i: 3}, theme: 'dark');
+      await _home(
+        tester,
+        unlocked: 80,
+        stars: {for (var i = 1; i <= 40; i++) i: 3},
+        theme: 'dark',
+      );
       await tester.tap(find.byKey(const Key('open-map')));
       await tester.pumpAndSettle();
       await _openNode(tester, 60);
@@ -85,25 +108,32 @@ void main() {
     await tester.runAsync(_loadFonts);
     final dir = Directory('/tmp/tidy_frames');
     dir.createSync(recursive: true);
-    await _frame(tester, const Size(390, 844), 2, top: 47);
+    await _frame(tester, const Size(390, 844), 3, top: 47);
 
-    Future<void> shotLevel(int id, String name, {int taps = 0}) async {
-      await _home(tester, unlocked: 100, stars: {for (var i = 1; i <= 30; i++) i: 3});
+    Future<void> shotLevel(int id, String name) async {
+      await _home(
+        tester,
+        unlocked: 110,
+        stars: {for (var i = 1; i <= 40; i++) i: 3},
+      );
       await tester.tap(find.byKey(const Key('open-map')));
       await tester.pumpAndSettle();
       await _openNode(tester, id);
-      for (var i = 0; i < taps; i++) {
-        final key = find.byKey(Key('item-$i'));
-        if (key.evaluate().isEmpty) continue;
-        await tester.tap(key, warnIfMissed: false);
-        await tester.pumpAndSettle();
-      }
       final context = tester.element(find.byType(Image).first);
       await tester.runAsync(() async {
         await precacheImage(AssetImage('assets/art/rooms/$name.png'), context);
-        await precacheImage(const AssetImage('assets/art/ui/plaque.png'), context);
-        await precacheImage(const AssetImage('assets/art/ui/tray.png'), context);
-        await precacheImage(const AssetImage('assets/art/ui/slot.png'), context);
+        await precacheImage(
+          const AssetImage('assets/art/ui/plaque.png'),
+          context,
+        );
+        await precacheImage(
+          const AssetImage('assets/art/ui/tray.png'),
+          context,
+        );
+        await precacheImage(
+          const AssetImage('assets/art/ui/slot.png'),
+          context,
+        );
         for (final entity in Directory('assets/art/items').listSync()) {
           if (!entity.path.endsWith('.png')) continue;
           final file = entity.uri.pathSegments.last;
@@ -111,12 +141,45 @@ void main() {
         }
       });
       await tester.pump();
-      await _save(tester, '${dir.path}/$name.png', 2);
+      final level = campaignLevel(id);
+      final sim = Session(level);
+      final prelude = <int>[];
+      int? flightStep;
+      for (final step in level.solution) {
+        final item = sim.layout.firstWhere((candidate) => candidate.id == step);
+        final matches = sim.state.slots.any(
+          (slot) => slot.kind == item.kind && slot.filled < level.capacity,
+        );
+        final result = sim.tap(step);
+        if (result is! TapOk) break;
+        if (sim.state.tray.isNotEmpty && matches && prelude.length >= 4) {
+          flightStep = step;
+          break;
+        }
+        prelude.add(step);
+      }
+      expect(
+        flightStep,
+        isNotNull,
+        reason: '$name has a plaque flight after a parked item',
+      );
+      for (final step in prelude) {
+        await tester.tap(find.byKey(Key('item-$step')), warnIfMissed: false);
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(
+        find.byKey(Key('item-$flightStep')),
+        warnIfMissed: false,
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 160));
+      expect(find.byKey(const Key('tray-item-0')), findsOneWidget);
+      await _save(tester, '${dir.path}/$name.png', 3);
     }
 
-    await shotLevel(33, 'kids', taps: 4);
-    await shotLevel(9, 'kitchen', taps: 2);
-    await shotLevel(49, 'garage', taps: 6);
+    await shotLevel(33, 'kids');
+    await shotLevel(9, 'kitchen');
+    await shotLevel(41, 'living');
     await shotLevel(1, 'bedroom');
   });
 }
@@ -136,7 +199,10 @@ Future<void> _loadFonts() async {
       'assets/fonts/Cairo-SemiBold.ttf',
       'assets/fonts/Cairo-Bold.ttf',
     ],
-    'Roboto': ['assets/fonts/Roboto-Regular.ttf', 'assets/fonts/Roboto-Medium.ttf'],
+    'Roboto': [
+      'assets/fonts/Roboto-Regular.ttf',
+      'assets/fonts/Roboto-Medium.ttf',
+    ],
   };
   for (final entry in families.entries) {
     final loader = FontLoader(entry.key);
@@ -149,20 +215,34 @@ Future<void> _loadFonts() async {
   File? icons;
   for (var i = 0; i < 8 && icons == null; i++) {
     for (final candidate in [
-      File('${dir.path}/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf'),
-      File('${dir.path}/cache/artifacts/material_fonts/MaterialIcons-Regular.otf'),
+      File(
+        '${dir.path}/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+      ),
+      File(
+        '${dir.path}/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+      ),
     ]) {
       if (candidate.existsSync()) icons = candidate;
     }
     dir = dir.parent;
   }
-  if (icons == null) throw StateError('MaterialIcons font not found from ${Platform.resolvedExecutable}');
+  if (icons == null) {
+    throw StateError(
+      'MaterialIcons font not found from ${Platform.resolvedExecutable}',
+    );
+  }
   final bytes = await icons.readAsBytes();
-  final iconLoader = FontLoader('MaterialIcons')..addFont(Future.value(ByteData.sublistView(bytes)));
+  final iconLoader = FontLoader('MaterialIcons')
+    ..addFont(Future.value(ByteData.sublistView(bytes)));
   await iconLoader.load();
 }
 
-Future<void> _frame(WidgetTester tester, Size logical, double dpr, {required double top}) async {
+Future<void> _frame(
+  WidgetTester tester,
+  Size logical,
+  double dpr, {
+  required double top,
+}) async {
   tester.view.physicalSize = Size(logical.width * dpr, logical.height * dpr);
   tester.view.devicePixelRatio = dpr;
   tester.view.padding = FakeViewPadding(top: top * dpr, bottom: 34 * dpr);
@@ -181,7 +261,14 @@ Future<void> _home(
 }) async {
   final state = AppState(
     store: MemoryProgressStore(),
-    initial: Progress(languageChosen: true, language: 'en', howToSeen: true, unlocked: unlocked, stars: stars, theme: theme),
+    initial: Progress(
+      languageChosen: true,
+      language: 'en',
+      howToSeen: true,
+      unlocked: unlocked,
+      stars: stars,
+      theme: theme,
+    ),
   );
   await tester.pumpWidget(
     RepaintBoundary(
@@ -213,7 +300,9 @@ Future<void> _openNode(WidgetTester tester, int id) async {
 
 Future<void> _save(WidgetTester tester, String path, double pixelRatio) async {
   await tester.runAsync(() async {
-    final boundary = tester.renderObject<RenderRepaintBoundary>(find.byKey(const Key('shot')));
+    final boundary = tester.renderObject<RenderRepaintBoundary>(
+      find.byKey(const Key('shot')),
+    );
     final image = await boundary.toImage(pixelRatio: pixelRatio);
     final data = await image.toByteData(format: ui.ImageByteFormat.png);
     File(path).writeAsBytesSync(data!.buffer.asUint8List());

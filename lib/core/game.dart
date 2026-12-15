@@ -31,7 +31,13 @@ class Rng {
 }
 
 class Spec {
-  const Spec({required this.cats, required this.active, required this.tray, required this.piles, required this.park});
+  const Spec({
+    required this.cats,
+    required this.active,
+    required this.tray,
+    required this.piles,
+    required this.park,
+  });
 
   final int cats;
   final int active;
@@ -40,17 +46,38 @@ class Spec {
   final double park;
 }
 
-/// Item count is categories × 4. Early rooms are already a heap; later rooms fill the floor.
+/// Item count is categories × 4. Three plaques early, four later. The visible
+/// mound also includes scenery pieces that are not part of the puzzle.
 Spec specFor(int levelId) {
-  if (levelId <= 12) return const Spec(cats: 6, active: 2, tray: 7, piles: 6, park: 0.06);
-  if (levelId <= 24) return const Spec(cats: 8, active: 2, tray: 7, piles: 7, park: 0.07);
-  if (levelId <= 40) return const Spec(cats: 10, active: 2, tray: 7, piles: 8, park: 0.08);
-  if (levelId <= 55) return const Spec(cats: 11, active: 3, tray: 7, piles: 8, park: 0.08);
-  if (levelId <= 70) return const Spec(cats: 12, active: 3, tray: 7, piles: 8, park: 0.09);
-  if (levelId <= 85) return const Spec(cats: 13, active: 3, tray: 7, piles: 9, park: 0.09);
-  if (levelId <= 100) return const Spec(cats: 14, active: 3, tray: 7, piles: 9, park: 0.10);
-  return const Spec(cats: 15, active: 3, tray: 7, piles: 9, park: 0.10);
+  final active = levelId <= 32 ? 3 : 4;
+  if (levelId <= 12) {
+    return Spec(cats: 6, active: active, tray: 7, piles: 3, park: 0.18);
+  }
+  if (levelId <= 24) {
+    return Spec(cats: 8, active: active, tray: 7, piles: 3, park: 0.18);
+  }
+  if (levelId <= 40) {
+    return Spec(cats: 10, active: active, tray: 7, piles: 3, park: 0.16);
+  }
+  if (levelId <= 55) {
+    return Spec(cats: 11, active: active, tray: 7, piles: 3, park: 0.16);
+  }
+  if (levelId <= 70) {
+    return Spec(cats: 12, active: active, tray: 7, piles: 3, park: 0.14);
+  }
+  if (levelId <= 85) {
+    return Spec(cats: 13, active: active, tray: 7, piles: 3, park: 0.14);
+  }
+  if (levelId <= 100) {
+    return Spec(cats: 14, active: active, tray: 7, piles: 3, park: 0.12);
+  }
+  return Spec(cats: 15, active: active, tray: 7, piles: 3, park: 0.12);
 }
+
+/// Sprite width as a fraction of the room width. Height is the same pixel size
+/// on a tall phone, stored in room-height units.
+const double moundSprite = 0.30;
+const double moundAspect = 0.46;
 
 const roomOrder = <String>[
   'bedroom',
@@ -68,17 +95,107 @@ const roomOrder = <String>[
 ];
 
 const roomKinds = <String, List<String>>{
-  'bedroom': ['pillow', 'blanket', 'lamp', 'book', 'slipper', 'alarm', 'frame', 'plant'],
-  'kitchen': ['mug', 'plate', 'spoon', 'apple', 'jar', 'teapot', 'pan', 'bottle'],
-  'bathroom': ['soap', 'towel', 'brush', 'candle', 'mirror', 'duck', 'bottle', 'plant'],
-  'study': ['pencil', 'notebook', 'globe', 'headphones', 'lamp', 'book', 'frame', 'mug'],
-  'kids': ['teddy', 'block', 'crayon', 'ball', 'book', 'pillow', 'lamp', 'plant'],
-  'living': ['cushion', 'remote', 'vase', 'clock', 'book', 'blanket', 'lamp', 'frame'],
+  'bedroom': [
+    'pillow',
+    'blanket',
+    'lamp',
+    'book',
+    'slipper',
+    'alarm',
+    'frame',
+    'plant',
+  ],
+  'kitchen': [
+    'mug',
+    'plate',
+    'spoon',
+    'apple',
+    'jar',
+    'teapot',
+    'pan',
+    'bottle',
+  ],
+  'bathroom': [
+    'soap',
+    'towel',
+    'brush',
+    'candle',
+    'mirror',
+    'duck',
+    'bottle',
+    'plant',
+  ],
+  'study': [
+    'pencil',
+    'notebook',
+    'globe',
+    'headphones',
+    'lamp',
+    'book',
+    'frame',
+    'mug',
+  ],
+  'kids': [
+    'teddy',
+    'block',
+    'crayon',
+    'ball',
+    'book',
+    'pillow',
+    'lamp',
+    'plant',
+  ],
+  'living': [
+    'cushion',
+    'remote',
+    'vase',
+    'clock',
+    'book',
+    'blanket',
+    'lamp',
+    'frame',
+  ],
   'garage': ['glove', 'box', 'paint', 'boot', 'bottle', 'lamp', 'brush', 'jar'],
-  'laundry': ['basket', 'yarn', 'iron', 'hanger', 'soap', 'towel', 'bottle', 'plant'],
-  'balcony': ['flower', 'watering', 'seed', 'trowel', 'vase', 'plant', 'glove', 'mug'],
-  'nursery': ['teddy', 'blanket', 'bottle', 'duck', 'lamp', 'book', 'pillow', 'frame'],
-  'hallway': ['key', 'umbrella', 'shoe', 'mail', 'plant', 'frame', 'lamp', 'basket'],
+  'laundry': [
+    'basket',
+    'yarn',
+    'iron',
+    'hanger',
+    'soap',
+    'towel',
+    'bottle',
+    'plant',
+  ],
+  'balcony': [
+    'flower',
+    'watering',
+    'seed',
+    'trowel',
+    'vase',
+    'plant',
+    'glove',
+    'mug',
+  ],
+  'nursery': [
+    'teddy',
+    'blanket',
+    'bottle',
+    'duck',
+    'lamp',
+    'book',
+    'pillow',
+    'frame',
+  ],
+  'hallway': [
+    'key',
+    'umbrella',
+    'shoe',
+    'mail',
+    'plant',
+    'frame',
+    'lamp',
+    'basket',
+  ],
   'pantry': ['jar', 'can', 'spice', 'bag', 'bottle', 'apple', 'box', 'mug'],
 };
 
@@ -145,6 +262,7 @@ class LevelDef {
     required this.solution,
     required this.salt,
     this.capacity = boxSize,
+    this.scenery = const [],
   });
 
   /// How many of one kind fill a plaque. Campaign levels use 4.
@@ -158,6 +276,9 @@ class LevelDef {
   final int traySlots;
   final List<String> queue;
   final List<Item> items;
+
+  /// Extra sprites that thicken the mound. They are never tappable.
+  final List<Item> scenery;
   final List<int> solution;
   final int salt;
 }
@@ -170,14 +291,23 @@ class Slot {
 }
 
 class EngineState {
-  const EngineState({required this.remaining, required this.tray, required this.slots, required this.upcoming});
+  const EngineState({
+    required this.remaining,
+    required this.tray,
+    required this.slots,
+    required this.upcoming,
+  });
 
   final Set<int> remaining;
   final List<String> tray;
   final List<Slot> slots;
   final List<String> upcoming;
 
-  bool get isClear => remaining.isEmpty && tray.isEmpty && upcoming.isEmpty && slots.every((slot) => slot.filled == 0);
+  bool get isClear =>
+      remaining.isEmpty &&
+      tray.isEmpty &&
+      upcoming.isEmpty &&
+      slots.every((slot) => slot.filled == 0);
 }
 
 sealed class TapResult {}
@@ -202,11 +332,20 @@ class Engine {
     final ay = upper.y - upper.h / 2;
     final bx = lower.x - lower.w / 2;
     final by = lower.y - lower.h / 2;
-    final ix = math.max(0, math.min(ax + upper.w, bx + lower.w) - math.max(ax, bx)).toDouble();
-    final iy = math.max(0, math.min(ay + upper.h, by + lower.h) - math.max(ay, by)).toDouble();
+    final ix = math
+        .max(0, math.min(ax + upper.w, bx + lower.w) - math.max(ax, bx))
+        .toDouble();
+    final iy = math
+        .max(0, math.min(ay + upper.h, by + lower.h) - math.max(ay, by))
+        .toDouble();
     final inter = ix * iy;
     if (inter <= 0) return false;
-    if (upper.x >= bx && upper.x <= bx + lower.w && upper.y >= by && upper.y <= by + lower.h) return true;
+    if (upper.x >= bx &&
+        upper.x <= bx + lower.w &&
+        upper.y >= by &&
+        upper.y <= by + lower.h) {
+      return true;
+    }
     return inter / (lower.w * lower.h) > 0.22;
   }
 
@@ -234,7 +373,9 @@ class Engine {
     return EngineState(
       remaining: {for (final item in level.items) item.id},
       tray: const [],
-      slots: [for (final kind in level.queue.take(level.activeSlots)) Slot(kind, 0)],
+      slots: [
+        for (final kind in level.queue.take(level.activeSlots)) Slot(kind, 0),
+      ],
       upcoming: level.queue.skip(level.activeSlots).toList(),
     );
   }
@@ -300,7 +441,9 @@ class Engine {
     final tray = [...state.tray];
     final slots = [...state.slots];
     final upcoming = [...state.upcoming];
-    final index = slots.indexWhere((slot) => slot.kind == kind && slot.filled < level.capacity);
+    final index = slots.indexWhere(
+      (slot) => slot.kind == kind && slot.filled < level.capacity,
+    );
     if (index >= 0) {
       final filled = slots[index].filled + 1;
       slots[index] = Slot(kind, filled);
@@ -312,21 +455,42 @@ class Engine {
         }
       }
       final drained = _drain(slots, upcoming, tray, level.capacity);
-      final next = EngineState(remaining: remaining, tray: drained.tray, slots: drained.slots, upcoming: drained.upcoming);
+      final next = EngineState(
+        remaining: remaining,
+        tray: drained.tray,
+        slots: drained.slots,
+        upcoming: drained.upcoming,
+      );
       return TapOk(next, won: next.isClear, completed: _completed(state, next));
     }
     if (tray.length >= traySlots) return TapOverflow();
     tray.add(kind);
-    final next = EngineState(remaining: remaining, tray: tray, slots: slots, upcoming: upcoming);
+    final next = EngineState(
+      remaining: remaining,
+      tray: tray,
+      slots: slots,
+      upcoming: upcoming,
+    );
     return TapOk(next, won: next.isClear, completed: false);
   }
 
-  static bool replay(LevelDef level, {List<Item>? items, List<int>? order, int? traySlots}) {
+  static bool replay(
+    LevelDef level, {
+    List<Item>? items,
+    List<int>? order,
+    int? traySlots,
+  }) {
     final layout = items ?? level.items;
     final steps = order ?? level.solution;
     var state = initial(level);
     for (var i = 0; i < steps.length; i++) {
-      final result = tap(level: level, items: layout, state: state, itemId: steps[i], traySlots: traySlots ?? level.traySlots);
+      final result = tap(
+        level: level,
+        items: layout,
+        state: state,
+        itemId: steps[i],
+        traySlots: traySlots ?? level.traySlots,
+      );
       if (result is! TapOk) return false;
       if (result.won) return i == steps.length - 1;
       state = result.state;
@@ -345,7 +509,9 @@ class Engine {
     final layout = items ?? level.items;
     final cap = traySlots ?? level.traySlots;
     final byId = {for (final item in layout) item.id: item};
-    final order = {for (var i = 0; i < level.queue.length; i++) level.queue[i]: i};
+    final order = {
+      for (var i = 0; i < level.queue.length; i++) level.queue[i]: i,
+    };
     final seen = <String>{};
     var nodes = 0;
 
@@ -361,7 +527,10 @@ class Engine {
       if (!seen.add(key)) return null;
       if (state.isClear) return path;
       final free = freeIds(layout, state.remaining);
-      final active = {for (final slot in state.slots) if (slot.filled < level.capacity) slot.kind};
+      final active = {
+        for (final slot in state.slots)
+          if (slot.filled < level.capacity) slot.kind,
+      };
       final matches = <int>[];
       final parks = <int>[];
       for (final id in free) {
@@ -372,8 +541,12 @@ class Engine {
         }
       }
       matches.sort((a, b) {
-        final fillA = state.slots.firstWhere((slot) => slot.kind == byId[a]!.kind).filled;
-        final fillB = state.slots.firstWhere((slot) => slot.kind == byId[b]!.kind).filled;
+        final fillA = state.slots
+            .firstWhere((slot) => slot.kind == byId[a]!.kind)
+            .filled;
+        final fillB = state.slots
+            .firstWhere((slot) => slot.kind == byId[b]!.kind)
+            .filled;
         return fillB.compareTo(fillA);
       });
       parks.sort((a, b) {
@@ -384,9 +557,17 @@ class Engine {
         final countB = state.tray.where((kind) => kind == byId[b]!.kind).length;
         return countB.compareTo(countA);
       });
-      final ordered = state.tray.length >= cap - 1 ? (matches.isNotEmpty ? matches : parks) : [...matches, ...parks];
+      final ordered = state.tray.length >= cap - 1
+          ? (matches.isNotEmpty ? matches : parks)
+          : [...matches, ...parks];
       for (final id in ordered) {
-        final next = tap(level: level, items: layout, state: state, itemId: id, traySlots: cap);
+        final next = tap(
+          level: level,
+          items: layout,
+          state: state,
+          itemId: id,
+          traySlots: cap,
+        );
         if (next is! TapOk) continue;
         if (next.won) return [...path, id];
         final found = search(next.state, [...path, id]);
@@ -439,22 +620,37 @@ List<String>? _buildSequence(Spec spec, Rng rng, List<String> cats) {
   while (counts.values.any((count) => count > 0)) {
     guard++;
     if (guard > 500) return null;
-    final matchable = [for (final kind in active) if (counts[kind]! > 0) kind];
-    final parkable = [for (final kind in cats) if (counts[kind]! > 0 && !active.contains(kind)) kind];
+    final matchable = [
+      for (final kind in active)
+        if (counts[kind]! > 0) kind,
+    ];
+    final parkable = [
+      for (final kind in cats)
+        if (counts[kind]! > 0 && !active.contains(kind)) kind,
+    ];
     final canPark = tray.length < spec.tray && parkable.isNotEmpty;
     var doPark = false;
     if (canPark) {
       doPark = matchable.isEmpty || rng.nextDouble() < spec.park;
     }
     if (tray.length >= spec.tray - 1 && matchable.isNotEmpty) doPark = false;
-    if (doPark && matchable.length == 1 && counts[matchable.first] == 1 && tray.length >= spec.tray - 2) {
+    if (doPark &&
+        matchable.length == 1 &&
+        counts[matchable.first] == 1 &&
+        tray.length >= spec.tray - 2) {
       doPark = false;
     }
     if (doPark) {
       final soon = upcoming.take(2).toSet();
-      final preferred = [for (final kind in parkable) if (soon.contains(kind)) kind];
+      final preferred = [
+        for (final kind in parkable)
+          if (soon.contains(kind)) kind,
+      ];
       final base = preferred.isNotEmpty ? preferred : parkable;
-      final grouped = [for (final kind in base) if (tray.contains(kind)) kind];
+      final grouped = [
+        for (final kind in base)
+          if (tray.contains(kind)) kind,
+      ];
       final pool = grouped.isNotEmpty ? grouped : base;
       final kind = rng.pick(pool);
       tray.add(kind);
@@ -462,7 +658,9 @@ List<String>? _buildSequence(Spec spec, Rng rng, List<String> cats) {
       sequence.add(kind);
     } else if (matchable.isNotEmpty) {
       matchable.sort((a, b) => fills[b]!.compareTo(fills[a]!));
-      final kind = rng.nextDouble() < 0.75 ? matchable.first : rng.pick(matchable);
+      final kind = rng.nextDouble() < 0.75
+          ? matchable.first
+          : rng.pick(matchable);
       counts[kind] = counts[kind]! - 1;
       sequence.add(kind);
       fills[kind] = fills[kind]! + 1;
@@ -482,42 +680,84 @@ List<String>? _buildSequence(Spec spec, Rng rng, List<String> cats) {
   return sequence;
 }
 
-/// A loose heap across the lower two thirds. Earlier solution steps sit on top,
-/// later ones peek out from underneath instead of hiding in a grid.
+/// Puzzle pieces sit in three tight stacks on the crest. Earlier steps are the
+/// lids, so only a few items are free, and a shuffle that swaps stacks stays solvable.
 List<Item> _layout(Spec spec, Rng rng, List<String> sequence) {
-  final anchors = <({double x, double y})>[];
+  final anchors = <({double x, double y})>[
+    (x: 0.20, y: 0.58),
+    (x: 0.50, y: 0.47),
+    (x: 0.80, y: 0.60),
+  ];
   final items = <Item>[];
-  final tops = math.min(12, math.max(6, sequence.length ~/ 3));
-  for (var i = 0; i < sequence.length; i++) {
-    final scale = 0.85 + rng.nextDouble() * 0.30;
-    final rot = (rng.nextDouble() * 2 - 1) * 25 * math.pi / 180;
-    final double x;
-    final double y;
-    if (anchors.length < tops) {
-      final col = anchors.length % 4;
-      final row = anchors.length ~/ 4;
-      x = (0.16 + col * 0.22 + (rng.nextDouble() - 0.5) * 0.08).clamp(0.12, 0.88);
-      y = (0.40 + row * 0.18 + (rng.nextDouble() - 0.5) * 0.06).clamp(0.36, 0.90);
-    } else {
-      final anchor = anchors[rng.nextInt(math.min(anchors.length, tops + 4))];
-      final angle = rng.nextDouble() * math.pi * 2;
-      final dist = 0.045 + rng.nextDouble() * 0.07;
-      x = (anchor.x + math.cos(angle) * dist).clamp(0.10, 0.90);
-      y = (anchor.y + math.sin(angle) * dist * 0.85).clamp(0.34, 0.94);
-    }
-    anchors.add((x: x, y: y));
+  final n = sequence.length;
+  for (var i = 0; i < n; i++) {
+    final col = i % anchors.length;
+    final row = i ~/ anchors.length;
+    final anchor = anchors[col];
+    final angle = row * 2.15 + col * 0.4;
+    final rad = row == 0 ? 0.0 : 0.022;
+    final rot = (rng.nextDouble() * 2 - 1) * 22 * math.pi / 180;
     items.add(
       Item(
         id: i,
         kind: sequence[i],
-        pile: i % tops,
+        pile: col,
+        depth: row,
+        layer: n - i,
+        x: anchor.x + math.cos(angle) * rad,
+        y: anchor.y + math.sin(angle) * rad * 0.65,
+        w: moundSprite,
+        h: moundSprite * moundAspect,
+        rot: rot,
+      ),
+    );
+  }
+  return items;
+}
+
+/// Opaque clutter that fills the mound. Never tappable and never in the solver.
+List<Item> _scenery(Rng rng, String room, int puzzleCount, int levelId) {
+  final target = levelId <= 16
+      ? 120
+      : levelId <= 48
+      ? 132
+      : 140;
+  final count = math.max(70, target - puzzleCount);
+  final kinds = roomKinds[room]!;
+  final items = <Item>[];
+  final skirt = (count * 0.5).round();
+  for (var i = 0; i < count; i++) {
+    final double x;
+    final double y;
+    final double scale;
+    if (i < skirt) {
+      x = rng.nextDouble();
+      y = 0.58 + rng.nextDouble() * 0.40;
+      scale = 1.0 + rng.nextDouble() * 0.22;
+    } else {
+      final u = (rng.nextDouble() + rng.nextDouble()) - 1;
+      x = (0.50 + u * 0.50).clamp(0.0, 1.0);
+      final bulge = 1 - u * u;
+      final rise = 0.28 + 0.46 * bulge;
+      y = (0.98 - math.pow(rng.nextDouble(), 0.5).toDouble() * rise).clamp(
+        0.26,
+        0.98,
+      );
+      scale = 0.94 + rng.nextDouble() * 0.24;
+    }
+    final w = moundSprite * scale;
+    items.add(
+      Item(
+        id: -1 - i,
+        kind: kinds[i % kinds.length],
+        pile: -1,
         depth: i,
-        layer: sequence.length - i,
+        layer: 0,
         x: x,
         y: y,
-        w: 0.17 * scale,
-        h: 0.155 * scale,
-        rot: rot,
+        w: w,
+        h: w * moundAspect,
+        rot: (rng.nextDouble() * 2 - 1) * 25 * math.pi / 180,
       ),
     );
   }
@@ -536,7 +776,13 @@ List<String> _kindPool() {
 
 final List<String> _allKinds = _kindPool();
 
-LevelDef? _attempt(int seedId, int salt, {Spec? spec, String? room, int? displayId}) {
+LevelDef? _attempt(
+  int seedId,
+  int salt, {
+  Spec? spec,
+  String? room,
+  int? displayId,
+}) {
   final useSpec = spec ?? specFor(seedId);
   final rng = Rng(seedId * 10007 + salt * 9176 + 42);
   final roomName = room ?? roomForLevel(seedId);
@@ -550,6 +796,7 @@ LevelDef? _attempt(int seedId, int salt, {Spec? spec, String? room, int? display
   final sequence = _buildSequence(useSpec, rng, cats);
   if (sequence == null) return null;
   final items = _layout(useSpec, rng, sequence);
+  final scenery = _scenery(rng, roomName, items.length, seedId);
   final level = LevelDef(
     id: displayId ?? seedId,
     room: roomName,
@@ -557,6 +804,7 @@ LevelDef? _attempt(int seedId, int salt, {Spec? spec, String? room, int? display
     traySlots: useSpec.tray,
     queue: cats,
     items: items,
+    scenery: scenery,
     solution: [for (var i = 0; i < sequence.length; i++) i],
     salt: salt,
   );
@@ -577,16 +825,23 @@ LevelDef campaignLevel(int id) {
   });
 }
 
-String dailyKey(DateTime day) => '${day.year.toString().padLeft(4, '0')}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
+String dailyKey(DateTime day) =>
+    '${day.year.toString().padLeft(4, '0')}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
 
 LevelDef dailyLevel(DateTime day) {
   final local = DateTime(day.year, day.month, day.day);
   final key = local.year * 10000 + local.month * 100 + local.day;
   return _daily.putIfAbsent(key, () {
-    const spec = Spec(cats: 10, active: 2, tray: 7, piles: 7, park: 0.08);
+    const spec = Spec(cats: 10, active: 3, tray: 7, piles: 3, park: 0.16);
     final room = roomOrder[key % roomOrder.length];
     for (var salt = 1; salt <= 40; salt++) {
-      final level = _attempt(900000 + key, salt, spec: spec, room: room, displayId: 0);
+      final level = _attempt(
+        900000 + key,
+        salt,
+        spec: spec,
+        room: room,
+        displayId: 0,
+      );
       if (level != null) return level;
     }
     throw StateError('No solvable daily room for $key');
@@ -594,7 +849,9 @@ LevelDef dailyLevel(DateTime day) {
 }
 
 class Session {
-  Session(this.level) : layout = [...level.items], state = Engine.initial(level);
+  Session(this.level)
+    : layout = [...level.items],
+      state = Engine.initial(level);
 
   final LevelDef level;
   List<Item> layout;
@@ -611,7 +868,13 @@ class Session {
   bool get canUndo => _undo.isNotEmpty;
 
   TapResult tap(int id) {
-    final result = Engine.tap(level: level, items: layout, state: state, itemId: id, traySlots: traySlots);
+    final result = Engine.tap(
+      level: level,
+      items: layout,
+      state: state,
+      itemId: id,
+      traySlots: traySlots,
+    );
     if (result is TapOk) {
       _undo.add(state);
       state = result.state;
@@ -637,7 +900,13 @@ class Session {
   /// Highlights one free item from a winning line. Returns null when the
   /// search cannot find one, and does not spend the hint in that case.
   int? hint() {
-    final path = Engine.solve(level, items: layout, start: state, traySlots: traySlots, budget: 50000);
+    final path = Engine.solve(
+      level,
+      items: layout,
+      start: state,
+      traySlots: traySlots,
+      budget: 50000,
+    );
     if (path == null || path.isEmpty) return null;
     usedHint = true;
     hintId = path.first;
@@ -654,25 +923,35 @@ class Session {
     final anchors = groups.keys.toList()..sort();
     if (anchors.length < 2) return;
     ({double x, double y}) centroid(List<Item> items) {
-      final x = items.map((item) => item.x).reduce((a, b) => a + b) / items.length;
-      final y = items.map((item) => item.y).reduce((a, b) => a + b) / items.length;
+      final x =
+          items.map((item) => item.x).reduce((a, b) => a + b) / items.length;
+      final y =
+          items.map((item) => item.y).reduce((a, b) => a + b) / items.length;
       return (x: x, y: y);
     }
 
-    final centroids = {for (final pile in anchors) pile: centroid(groups[pile]!)};
+    final centroids = {
+      for (final pile in anchors) pile: centroid(groups[pile]!),
+    };
     final dest = rng.shuffled(anchors);
     final shifts = <int, ({double x, double y})>{};
     for (var i = 0; i < anchors.length; i++) {
       final from = anchors[i];
       final to = dest[i];
-      shifts[from] = (x: centroids[to]!.x - centroids[from]!.x, y: centroids[to]!.y - centroids[from]!.y);
+      shifts[from] = (
+        x: centroids[to]!.x - centroids[from]!.x,
+        y: centroids[to]!.y - centroids[from]!.y,
+      );
     }
     layout = [
       for (final item in layout)
         if (!state.remaining.contains(item.id))
           item
         else
-          item.copyWith(x: item.x + shifts[item.pile]!.x, y: item.y + shifts[item.pile]!.y),
+          item.copyWith(
+            x: item.x + shifts[item.pile]!.x,
+            y: item.y + shifts[item.pile]!.y,
+          ),
     ];
     hintId = null;
   }
