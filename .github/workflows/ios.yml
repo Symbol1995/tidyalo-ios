@@ -1,0 +1,253 @@
+# TIDYALO – iOS CI
+#
+# Job 1 build-unsigned (push / PR / manual): analyze, test, unsigned debug build with Google's TEST ad IDs.
+# Job 2 release-testflight (manual "Run workflow" only): signed App Store IPA, optional TestFlight upload.
+#
+# Nothing secret is in git. Real AdMob IDs, the distribution certificate (.p12), the provisioning profile,
+# and the App Store Connect API key come from repository secrets (Settings › Secrets and variables › Actions):
+#   IOS_DIST_CERT_P12_BASE64, IOS_DIST_CERT_PASSWORD, IOS_PROVISION_PROFILE_BASE64, IOS_TEAM_ID,
+#   KEYCHAIN_PASSWORD, ASC_KEY_ID, ASC_ISSUER_ID, ASC_API_KEY_P8_BASE64,
+#   ADMOB_IOS_APP_ID, ADMOB_IOS_BANNER_ID, ADMOB_IOS_INTERSTITIAL_ID, ADMOB_IOS_REWARDED_ID
+# The build number is the workflow run number, so every upload is unique automatically.
+# Signing secrets are not required for the unsigned debug job. They are not in this repo yet.
+
+name: iOS
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      upload_to_testflight:
+        description: "Upload the signed IPA to App Store Connect / TestFlight (needs the app record in App Store Connect)"
+        type: boolean
+        default: true
+
+concurrency:
+  group: ios-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: 3.50.0
+  BUNDLE_ID: app.tidyalo.puzzle
+
+jobs:
+  build-unsigned:
+    name: Analyze, test, unsigned debug build
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - run: flutter --version
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test
+
+      - name: Check privacy manifest source (ITMS-91064)
+        run: python3 tool/check_privacy.py ios/Runner/PrivacyInfo.xcprivacy
+
+      - name: Build iOS (debug, no codesign)
+        run: flutter build ios --debug --no-codesign
+
+      - name: Check privacy manifest inside the built app
+        run: |
+          set -euo pipefail
+          APP=$(find build/ios -type d -name Runner.app | head -1)
+          test -n "$APP"
+          test -f "$APP/PrivacyInfo.xcprivacy"
+          python3 tool/check_privacy.py "$APP/PrivacyInfo.xcprivacy"
+
+      - name: Package unsigned debug IPA
+        run: |
+          set -euo pipefail
+          APP=$(find build/ios -type d -name Runner.app | head -1)
+          STAGE=$(dirname "$APP")
+          cd "$STAGE"
+          rm -rf Payload && mkdir Payload
+          cp -R Runner.app Payload/
+          zip -qry "$GITHUB_WORKSPACE/build/ios/TIDYALO-unsigned-debug.ipa" Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TIDYALO-unsigned-debug-ipa
+          path: build/ios/TIDYALO-unsigned-debug.ipa
+          retention-days: 14
+
+  release-testflight:
+    name: Signed IPA → App Store Connect
+    needs: build-unsigned
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check required secrets
+        env:
+          S1: ${{ secrets.IOS_DIST_CERT_P12_BASE64 }}
+          S2: ${{ secrets.IOS_DIST_CERT_PASSWORD }}
+          S3: ${{ secrets.IOS_PROVISION_PROFILE_BASE64 }}
+          S4: ${{ secrets.IOS_TEAM_ID }}
+          S5: ${{ secrets.KEYCHAIN_PASSWORD }}
+          S6: ${{ secrets.ADMOB_IOS_APP_ID }}
+          S7: ${{ secrets.ADMOB_IOS_BANNER_ID }}
+          S8: ${{ secrets.ADMOB_IOS_INTERSTITIAL_ID }}
+          S9: ${{ secrets.ADMOB_IOS_REWARDED_ID }}
+        run: |
+          missing=0
+          for v in S1 S2 S3 S4 S5 S6 S7 S8 S9; do
+            if [ -z "${!v}" ]; then echo "::error::A required signing/AdMob secret ($v) is not set"; missing=1; fi
+          done
+          exit $missing
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Inject real AdMob IDs (never committed)
+        env:
+          APP_ID: ${{ secrets.ADMOB_IOS_APP_ID }}
+          BANNER: ${{ secrets.ADMOB_IOS_BANNER_ID }}
+          INTER: ${{ secrets.ADMOB_IOS_INTERSTITIAL_ID }}
+          REWARD: ${{ secrets.ADMOB_IOS_REWARDED_ID }}
+        run: |
+          set -euo pipefail
+          /usr/libexec/PlistBuddy -c "Set :GADApplicationIdentifier $APP_ID" ios/Runner/Info.plist
+          sed -i '' \
+            -e "s#static const iosAppId = '[^']*'#static const iosAppId = '$APP_ID'#" \
+            -e "s#static const iosBanner = '[^']*'#static const iosBanner = '$BANNER'#" \
+            -e "s#static const iosInterstitial = '[^']*'#static const iosInterstitial = '$INTER'#" \
+            -e "s#static const iosRewarded = '[^']*'#static const iosRewarded = '$REWARD'#" \
+            lib/config/ads_config.dart
+          grep -q "$BANNER" lib/config/ads_config.dart
+          grep -q "$INTER" lib/config/ads_config.dart
+          grep -q "$REWARD" lib/config/ads_config.dart
+
+      - name: Install certificate and provisioning profile
+        env:
+          P12_BASE64: ${{ secrets.IOS_DIST_CERT_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.IOS_DIST_CERT_PASSWORD }}
+          PROFILE_BASE64: ${{ secrets.IOS_PROVISION_PROFILE_BASE64 }}
+          KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
+        run: |
+          set -euo pipefail
+          CERT=$RUNNER_TEMP/dist.p12
+          PROFILE=$RUNNER_TEMP/app.mobileprovision
+          KEYCHAIN=$RUNNER_TEMP/build.keychain-db
+          echo -n "$P12_BASE64" | base64 --decode -o "$CERT"
+          echo -n "$PROFILE_BASE64" | base64 --decode -o "$PROFILE"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security import "$CERT" -P "$P12_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN"
+          security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security list-keychain -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+          security find-identity -v -p codesigning "$KEYCHAIN"
+          security cms -D -i "$PROFILE" > $RUNNER_TEMP/profile.plist
+          UUID=$(/usr/libexec/PlistBuddy -c "Print UUID" $RUNNER_TEMP/profile.plist)
+          NAME=$(/usr/libexec/PlistBuddy -c "Print Name" $RUNNER_TEMP/profile.plist)
+          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+          cp "$PROFILE" ~/Library/MobileDevice/Provisioning\ Profiles/$UUID.mobileprovision
+          # Xcode 16+ also looks here
+          mkdir -p ~/Library/Developer/Xcode/UserData/Provisioning\ Profiles
+          cp "$PROFILE" ~/Library/Developer/Xcode/UserData/Provisioning\ Profiles/$UUID.mobileprovision
+          echo "PROFILE_NAME=$NAME" >> $GITHUB_ENV
+
+      - name: Write ExportOptions.plist
+        env:
+          TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+        run: |
+          cat > $RUNNER_TEMP/ExportOptions.plist <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>teamID</key><string>$TEAM_ID</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>signingCertificate</key><string>Apple Distribution</string>
+            <key>provisioningProfiles</key><dict>
+              <key>$BUNDLE_ID</key><string>$PROFILE_NAME</string>
+            </dict>
+            <key>uploadSymbols</key><true/>
+          </dict></plist>
+          PLIST
+
+      - name: Configure manual signing for the Runner app target only
+        env:
+          TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          P=ios/Runner.xcodeproj/project.pbxproj
+          # Matches only "PRODUCT_BUNDLE_IDENTIFIER = <bundle>;" (the RunnerTests id ends in .RunnerTests).
+          BID_RE=$(printf '%s' "$BUNDLE_ID" | sed 's/\./\\./g')
+          perl -0pi -e 's/(PRODUCT_BUNDLE_IDENTIFIER = '"$BID_RE"';)/$1\n\t\t\t\tCODE_SIGN_STYLE = Manual;\n\t\t\t\tDEVELOPMENT_TEAM = '"$TEAM_ID"';\n\t\t\t\tCODE_SIGN_IDENTITY = "Apple Distribution";\n\t\t\t\t"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Distribution";\n\t\t\t\tPROVISIONING_PROFILE_SPECIFIER = "'"$PROFILE_NAME"'";/g' "$P"
+          grep -c "PROVISIONING_PROFILE_SPECIFIER" "$P"
+
+      - name: Build signed IPA
+        run: |
+          set -euo pipefail
+          flutter pub get
+          flutter build ipa --release \
+            --build-number=${{ github.run_number }} \
+            --export-options-plist=$RUNNER_TEMP/ExportOptions.plist
+          ls -la build/ios/ipa
+
+      - name: Validate privacy manifests in the IPA (ITMS-91064 check)
+        run: |
+          set -euo pipefail
+          rm -rf $RUNNER_TEMP/ipacheck && mkdir $RUNNER_TEMP/ipacheck
+          unzip -q "$(ls build/ios/ipa/*.ipa | head -1)" -d $RUNNER_TEMP/ipacheck
+          python3 - "$RUNNER_TEMP/ipacheck" <<'PY'
+          import plistlib, sys, pathlib
+          bad = 0
+          for p in sorted(pathlib.Path(sys.argv[1]).rglob("PrivacyInfo.xcprivacy")):
+              d = plistlib.loads(p.read_bytes())
+              t = d.get("NSPrivacyTracking")
+              has_dom = "NSPrivacyTrackingDomains" in d
+              dom = d.get("NSPrivacyTrackingDomains") or []
+              rel = str(p.relative_to(sys.argv[1]))
+              print(f"{rel}: tracking={t} domains_key={'present' if has_dom else 'absent'} domains={dom}")
+              if t is True and not dom:
+                  print("::error::NSPrivacyTracking is true but NSPrivacyTrackingDomains is missing or empty (ITMS-91064):", rel); bad = 1
+              if t is not True and dom:
+                  print("::error::NSPrivacyTracking is false or missing but NSPrivacyTrackingDomains is not empty (ITMS-91064):", rel); bad = 1
+              if rel == "Payload/Runner.app/PrivacyInfo.xcprivacy" and t is not True and has_dom:
+                  print("::warning::Runner.app/PrivacyInfo.xcprivacy has NSPrivacyTrackingDomains present while NSPrivacyTracking is false; remove the key:", rel)
+          sys.exit(bad)
+          PY
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TIDYALO-signed-ipa
+          path: build/ios/ipa/*.ipa
+          retention-days: 30
+
+      - name: Upload to App Store Connect (TestFlight)
+        if: inputs.upload_to_testflight
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_API_KEY_P8_BASE64: ${{ secrets.ASC_API_KEY_P8_BASE64 }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.appstoreconnect/private_keys
+          echo -n "$ASC_API_KEY_P8_BASE64" | base64 --decode -o ~/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8
+          xcrun altool --upload-app --type ios \
+            --file "$(ls build/ios/ipa/*.ipa | head -1)" \
+            --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
+
+      - name: Clean up keychain and keys
+        if: always()
+        run: |
+          security delete-keychain $RUNNER_TEMP/build.keychain-db || true
+          rm -rf ~/.appstoreconnect/private_keys $RUNNER_TEMP/dist.p12 $RUNNER_TEMP/app.mobileprovision || true

@@ -1,0 +1,8 @@
+Tidyalo privacy manifest (app target).
+  - Room progress, stars, and settings stay on the device. There is no account.
+  - NSPrivacyTracking is false, and NSPrivacyTrackingDomains is intentionally absent.
+    Tracking=true with an empty domains array failed App Store validation as ITMS-91064.
+  - The Google Mobile Ads SDK (which ships its own privacy manifest) collects device ID /
+    usage / advertising data for third-party advertising. The ATT prompt gates the identifier.
+  - Required-reason APIs used by app code and plugins: UserDefaults (shared_preferences, CA92.1)
+    and file timestamps (C617.1). Plugins ship their own manifests as well.
