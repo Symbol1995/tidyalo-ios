@@ -32,6 +32,9 @@ flutter:
   assets:
     - assets/sfx/
     - assets/brand/
+    - assets/art/rooms/
+    - assets/art/items/
+    - assets/art/ui/
 
   fonts:
     - family: Nunito

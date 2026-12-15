@@ -7,7 +7,6 @@ import '../l10n/strings.dart';
 import '../services/ads_service.dart';
 import '../services/feedback.dart';
 import '../state/app_state.dart';
-import 'glyphs.dart';
 import 'room_art.dart';
 import 'theme.dart';
 
@@ -116,7 +115,7 @@ class _PlayPageState extends State<PlayPage> with TickerProviderStateMixin {
     final s = S(AppScope.of(context).languageCode);
     final item = session.layout.where((candidate) => candidate.id == id).firstOrNull;
     final from = item == null ? null : _itemCenter(item);
-    final slotIndex = item == null ? -1 : session.state.slots.indexWhere((slot) => slot.kind == item.kind && slot.filled < LevelDef.boxSize);
+    final slotIndex = item == null ? -1 : session.state.slots.indexWhere((slot) => slot.kind == item.kind && slot.filled < level.capacity);
     final to = slotIndex >= 0 ? _centerOf(_slotKeys[slotIndex]) : _centerOf(_trayKey);
     final result = session.tap(id);
     if (result is TapBlocked) {
@@ -186,8 +185,6 @@ class _PlayPageState extends State<PlayPage> with TickerProviderStateMixin {
     final app = AppScope.of(context);
     final s = S(app.languageCode);
     final colors = GameColors.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final tidy = level.items.isEmpty ? 1.0 : 1 - session.state.remaining.length / level.items.length;
     final won = session.state.isClear;
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -231,7 +228,7 @@ class _PlayPageState extends State<PlayPage> with TickerProviderStateMixin {
                             return Stack(
                               key: _roomKey,
                               children: [
-                                Positioned.fill(child: RoomView(room: level.room, tidy: tidy, dark: dark)),
+                                Positioned.fill(child: RoomView(room: level.room)),
                                 for (final item in items)
                                   if (session.state.remaining.contains(item.id))
                                     Positioned(
@@ -244,9 +241,10 @@ class _PlayPageState extends State<PlayPage> with TickerProviderStateMixin {
                                         onTap: () => _tap(item.id),
                                         child: Transform.rotate(
                                           angle: item.rot,
-                                          child: Opacity(
-                                            opacity: free.contains(item.id) ? 1 : 0.42,
-                                            child: GlyphView(item.kind, highlighted: session.hintId == item.id && free.contains(item.id)),
+                                          child: ItemSprite(
+                                            item.kind,
+                                            dimmed: !free.contains(item.id),
+                                            highlighted: session.hintId == item.id && free.contains(item.id),
                                           ),
                                         ),
                                       ),
@@ -306,7 +304,7 @@ class _PlayPageState extends State<PlayPage> with TickerProviderStateMixin {
                   final t = Curves.easeInOut.transform(flyer.controller.value);
                   final arc = math.sin(t * math.pi) * -36;
                   final pos = Offset.lerp(flyer.from, flyer.to, t)! + Offset(0, arc);
-                  return Positioned(left: pos.dx - 28, top: pos.dy - 28, width: 56, height: 56, child: GlyphView(flyer.kind));
+                  return Positioned(left: pos.dx - 28, top: pos.dy - 28, width: 56, height: 56, child: ItemSprite(flyer.kind));
                 },
               ),
             for (final burst in _bursts) _BurstView(burst: burst),
@@ -375,61 +373,104 @@ class _Baskets extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = GameColors.of(context);
     final slots = state.slots;
     if (slots.isEmpty) {
-      return SizedBox(height: 74, child: Center(child: Text('✓', style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: colors.accent))));
+      return const SizedBox(height: 86);
     }
     return SizedBox(
-      height: 78,
+      height: 92,
       child: Row(
         children: [
           for (var i = 0; i < slots.length; i++) ...[
-            if (i > 0) const SizedBox(width: 8),
+            if (i > 0) const SizedBox(width: 6),
             Expanded(
-              child: DecoratedBox(
+              child: _Plaque(
                 key: i < slotKeys.length ? slotKeys[i] : null,
-                decoration: BoxDecoration(
-                  color: colors.card,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: colors.cardEdge),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                  child: Row(
+                kind: slots[i].kind,
+                name: labelFor(slots[i].kind),
+                filled: slots[i].filled,
+                capacity: level.capacity,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _Plaque extends StatefulWidget {
+  const _Plaque({super.key, required this.kind, required this.name, required this.filled, required this.capacity});
+
+  final String kind;
+  final String name;
+  final int filled;
+  final int capacity;
+
+  @override
+  State<_Plaque> createState() => _PlaqueState();
+}
+
+class _PlaqueState extends State<_Plaque> with SingleTickerProviderStateMixin {
+  late final AnimationController _pop;
+
+  @override
+  void initState() {
+    super.initState();
+    _pop = AnimationController(vsync: this, duration: const Duration(milliseconds: 240));
+  }
+
+  @override
+  void didUpdateWidget(_Plaque oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.filled != oldWidget.filled) _pop.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _pop.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _pop,
+      builder: (context, child) {
+        final scale = 1 + math.sin(_pop.value * math.pi) * 0.08;
+        return Transform.scale(scale: scale, child: child);
+      },
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Image.asset('assets/art/ui/plaque.png', fit: BoxFit.fill),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(10, 18, 8, 8),
+            child: Row(
+              children: [
+                SizedBox(width: 34, height: 34, child: ItemSprite(widget.kind)),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      SizedBox(width: 36, height: 36, child: GlyphView(slots[i].kind)),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(labelFor(slots[i].kind), maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.labelLarge),
-                            const SizedBox(height: 4),
-                            Row(
-                              children: [
-                                for (var p = 0; p < LevelDef.boxSize; p++)
-                                  Container(
-                                    width: 10,
-                                    height: 10,
-                                    margin: const EdgeInsetsDirectional.only(end: 4),
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: p < slots[i].filled ? colors.accent : colors.cardEdge,
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ],
-                        ),
+                      Text(
+                        widget.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontFamily: 'Nunito', fontWeight: FontWeight.w800, fontSize: 13, color: Color(0xFF3C2F2A)),
+                      ),
+                      Text(
+                        '${widget.filled}/${widget.capacity}',
+                        style: const TextStyle(fontFamily: 'Nunito', fontWeight: FontWeight.w800, fontSize: 15, color: Color(0xFF1F8A86)),
                       ),
                     ],
                   ),
                 ),
-              ),
+              ],
             ),
-          ],
+          ),
         ],
       ),
     );
@@ -444,40 +485,34 @@ class _Tray extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = GameColors.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.wood.withValues(alpha: 0.28),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: colors.cardEdge),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final gap = 6.0;
-            final width = ((constraints.maxWidth - gap * (slots - 1)) / slots).clamp(28.0, 48.0);
-            return Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+    return SizedBox(
+      height: 78,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Image.asset('assets/art/ui/tray.png', fit: BoxFit.fill),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            child: Row(
               children: [
-                for (var i = 0; i < slots; i++) ...[
-                  if (i > 0) SizedBox(width: gap),
-                  Container(
-                    key: Key('tray-slot-$i'),
-                    width: width,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: colors.card,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: colors.cardEdge),
+                for (var i = 0; i < slots; i++)
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 2),
+                      child: Stack(
+                        key: Key('tray-slot-$i'),
+                        fit: StackFit.expand,
+                        children: [
+                          Image.asset('assets/art/ui/slot.png', fit: BoxFit.contain),
+                          if (i < kinds.length) Padding(padding: const EdgeInsets.all(5), child: ItemSprite(kinds[i])),
+                        ],
+                      ),
                     ),
-                    child: i < kinds.length ? Padding(padding: const EdgeInsets.all(4), child: GlyphView(kinds[i])) : null,
                   ),
-                ],
               ],
-            );
-          },
-        ),
+            ),
+          ),
+        ],
       ),
     );
   }

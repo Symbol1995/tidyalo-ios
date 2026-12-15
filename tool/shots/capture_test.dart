@@ -76,6 +76,49 @@ void main() {
       await _save(tester, '${dir.path}/05_play_dark.png', shot.$3);
     }
   });
+
+  testWidgets('gameplay frames for store banners', (tester) async {
+    AudioService.instance.platformEnabled = false;
+    Haptics.platformEnabled = false;
+    Motion.ambient = false;
+    AdsService.instance.forceHidden = true;
+    await tester.runAsync(_loadFonts);
+    final dir = Directory('/tmp/tidy_frames');
+    dir.createSync(recursive: true);
+    await _frame(tester, const Size(390, 844), 2, top: 47);
+
+    Future<void> shotLevel(int id, String name, {int taps = 0}) async {
+      await _home(tester, unlocked: 100, stars: {for (var i = 1; i <= 30; i++) i: 3});
+      await tester.tap(find.byKey(const Key('open-map')));
+      await tester.pumpAndSettle();
+      await _openNode(tester, id);
+      for (var i = 0; i < taps; i++) {
+        final key = find.byKey(Key('item-$i'));
+        if (key.evaluate().isEmpty) continue;
+        await tester.tap(key, warnIfMissed: false);
+        await tester.pumpAndSettle();
+      }
+      final context = tester.element(find.byType(Image).first);
+      await tester.runAsync(() async {
+        await precacheImage(AssetImage('assets/art/rooms/$name.png'), context);
+        await precacheImage(const AssetImage('assets/art/ui/plaque.png'), context);
+        await precacheImage(const AssetImage('assets/art/ui/tray.png'), context);
+        await precacheImage(const AssetImage('assets/art/ui/slot.png'), context);
+        for (final entity in Directory('assets/art/items').listSync()) {
+          if (!entity.path.endsWith('.png')) continue;
+          final file = entity.uri.pathSegments.last;
+          await precacheImage(AssetImage('assets/art/items/$file'), context);
+        }
+      });
+      await tester.pump();
+      await _save(tester, '${dir.path}/$name.png', 2);
+    }
+
+    await shotLevel(33, 'kids', taps: 4);
+    await shotLevel(9, 'kitchen', taps: 2);
+    await shotLevel(49, 'garage', taps: 6);
+    await shotLevel(1, 'bedroom');
+  });
 }
 
 Future<void> _loadFonts() async {

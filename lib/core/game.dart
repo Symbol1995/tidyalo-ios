@@ -40,16 +40,16 @@ class Spec {
   final double park;
 }
 
-/// Dense rooms from the first level. Item count is categories × 3.
+/// Item count is categories × 4. Early rooms are already a heap; later rooms fill the floor.
 Spec specFor(int levelId) {
-  if (levelId <= 12) return const Spec(cats: 7, active: 2, tray: 7, piles: 7, park: 0.06);
-  if (levelId <= 24) return const Spec(cats: 8, active: 2, tray: 7, piles: 8, park: 0.08);
-  if (levelId <= 40) return const Spec(cats: 10, active: 2, tray: 6, piles: 8, park: 0.08);
-  if (levelId <= 55) return const Spec(cats: 12, active: 3, tray: 6, piles: 9, park: 0.10);
-  if (levelId <= 70) return const Spec(cats: 14, active: 3, tray: 6, piles: 9, park: 0.10);
-  if (levelId <= 85) return const Spec(cats: 16, active: 3, tray: 5, piles: 10, park: 0.12);
-  if (levelId <= 100) return const Spec(cats: 18, active: 3, tray: 5, piles: 10, park: 0.12);
-  return const Spec(cats: 20, active: 3, tray: 5, piles: 10, park: 0.12);
+  if (levelId <= 12) return const Spec(cats: 6, active: 2, tray: 7, piles: 6, park: 0.06);
+  if (levelId <= 24) return const Spec(cats: 8, active: 2, tray: 7, piles: 7, park: 0.07);
+  if (levelId <= 40) return const Spec(cats: 10, active: 2, tray: 7, piles: 8, park: 0.08);
+  if (levelId <= 55) return const Spec(cats: 11, active: 3, tray: 7, piles: 8, park: 0.08);
+  if (levelId <= 70) return const Spec(cats: 12, active: 3, tray: 7, piles: 8, park: 0.09);
+  if (levelId <= 85) return const Spec(cats: 13, active: 3, tray: 7, piles: 9, park: 0.09);
+  if (levelId <= 100) return const Spec(cats: 14, active: 3, tray: 7, piles: 9, park: 0.10);
+  return const Spec(cats: 15, active: 3, tray: 7, piles: 9, park: 0.10);
 }
 
 const roomOrder = <String>[
@@ -144,9 +144,13 @@ class LevelDef {
     required this.items,
     required this.solution,
     required this.salt,
+    this.capacity = boxSize,
   });
 
-  static const boxSize = 3;
+  /// How many of one kind fill a plaque. Campaign levels use 4.
+  static const boxSize = 4;
+
+  final int capacity;
 
   final int id;
   final String room;
@@ -239,6 +243,7 @@ class Engine {
     List<Slot> slotsIn,
     List<String> upcomingIn,
     List<String> trayIn,
+    int capacity,
   ) {
     final slots = [for (final slot in slotsIn) Slot(slot.kind, slot.filled)];
     final upcoming = [...upcomingIn];
@@ -250,13 +255,13 @@ class Engine {
       while (i < slots.length) {
         final kind = slots[i].kind;
         var filled = slots[i].filled;
-        while (filled < LevelDef.boxSize && tray.contains(kind)) {
+        while (filled < capacity && tray.contains(kind)) {
           tray.remove(kind);
           filled++;
           changed = true;
         }
         slots[i] = Slot(kind, filled);
-        if (filled >= LevelDef.boxSize) {
+        if (filled >= capacity) {
           if (upcoming.isNotEmpty) {
             slots[i] = Slot(upcoming.removeAt(0), 0);
           } else {
@@ -295,18 +300,18 @@ class Engine {
     final tray = [...state.tray];
     final slots = [...state.slots];
     final upcoming = [...state.upcoming];
-    final index = slots.indexWhere((slot) => slot.kind == kind && slot.filled < LevelDef.boxSize);
+    final index = slots.indexWhere((slot) => slot.kind == kind && slot.filled < level.capacity);
     if (index >= 0) {
       final filled = slots[index].filled + 1;
       slots[index] = Slot(kind, filled);
-      if (filled >= LevelDef.boxSize) {
+      if (filled >= level.capacity) {
         if (upcoming.isNotEmpty) {
           slots[index] = Slot(upcoming.removeAt(0), 0);
         } else {
           slots.removeAt(index);
         }
       }
-      final drained = _drain(slots, upcoming, tray);
+      final drained = _drain(slots, upcoming, tray, level.capacity);
       final next = EngineState(remaining: remaining, tray: drained.tray, slots: drained.slots, upcoming: drained.upcoming);
       return TapOk(next, won: next.isClear, completed: _completed(state, next));
     }
@@ -356,7 +361,7 @@ class Engine {
       if (!seen.add(key)) return null;
       if (state.isClear) return path;
       final free = freeIds(layout, state.remaining);
-      final active = {for (final slot in state.slots) if (slot.filled < LevelDef.boxSize) slot.kind};
+      final active = {for (final slot in state.slots) if (slot.filled < level.capacity) slot.kind};
       final matches = <int>[];
       final parks = <int>[];
       for (final id in free) {
@@ -477,51 +482,44 @@ List<String>? _buildSequence(Spec spec, Rng rng, List<String> cats) {
   return sequence;
 }
 
+/// A loose heap across the lower two thirds. Earlier solution steps sit on top,
+/// later ones peek out from underneath instead of hiding in a grid.
 List<Item> _layout(Spec spec, Rng rng, List<String> sequence) {
-  final piles = [for (var i = 0; i < spec.piles; i++) <int>[]];
-  for (var i = 0; i < sequence.length; i++) {
-    var best = 0;
-    var bestScore = double.infinity;
-    for (var p = 0; p < piles.length; p++) {
-      final score = piles[p].length + rng.nextDouble() * 0.8;
-      if (score < bestScore) {
-        bestScore = score;
-        best = p;
-      }
-    }
-    piles[best].add(i);
-  }
-  final cols = (spec.piles / 3).ceil().clamp(3, 4);
-  final rows = (spec.piles + cols - 1) ~/ cols;
+  final anchors = <({double x, double y})>[];
   final items = <Item>[];
-  for (var p = 0; p < piles.length; p++) {
-    final col = p % cols;
-    final row = p ~/ cols;
-    var cx = 0.14 + col * (0.74 / (cols > 1 ? cols - 1 : 1));
-    var cy = 0.24 + row * (0.62 / (rows > 1 ? rows - 1 : 1));
-    if (cols == 1) cx = 0.5;
-    if (rows == 1) cy = 0.55;
-    cx += (rng.nextDouble() - 0.5) * 0.035;
-    cy += (rng.nextDouble() - 0.5) * 0.03;
-    for (var depth = 0; depth < piles[p].length; depth++) {
-      final index = piles[p][depth];
-      rng.nextDouble();
-      final fan = (depth % 2 == 0 ? 1 : -1) * depth * 0.012;
-      items.add(
-        Item(
-          id: index,
-          kind: sequence[index],
-          pile: p,
-          depth: depth,
-          layer: sequence.length - index,
-          x: (cx + fan + (rng.nextDouble() - 0.5) * 0.02).clamp(0.08, 0.92),
-          y: (cy + depth * 0.016 + (rng.nextDouble() - 0.5) * 0.016).clamp(0.12, 0.94),
-          w: 0.175,
-          h: 0.16,
-          rot: ((index % 7) - 3) * 0.06,
-        ),
-      );
+  final tops = math.min(12, math.max(6, sequence.length ~/ 3));
+  for (var i = 0; i < sequence.length; i++) {
+    final scale = 0.85 + rng.nextDouble() * 0.30;
+    final rot = (rng.nextDouble() * 2 - 1) * 25 * math.pi / 180;
+    final double x;
+    final double y;
+    if (anchors.length < tops) {
+      final col = anchors.length % 4;
+      final row = anchors.length ~/ 4;
+      x = (0.16 + col * 0.22 + (rng.nextDouble() - 0.5) * 0.08).clamp(0.12, 0.88);
+      y = (0.40 + row * 0.18 + (rng.nextDouble() - 0.5) * 0.06).clamp(0.36, 0.90);
+    } else {
+      final anchor = anchors[rng.nextInt(math.min(anchors.length, tops + 4))];
+      final angle = rng.nextDouble() * math.pi * 2;
+      final dist = 0.045 + rng.nextDouble() * 0.07;
+      x = (anchor.x + math.cos(angle) * dist).clamp(0.10, 0.90);
+      y = (anchor.y + math.sin(angle) * dist * 0.85).clamp(0.34, 0.94);
     }
+    anchors.add((x: x, y: y));
+    items.add(
+      Item(
+        id: i,
+        kind: sequence[i],
+        pile: i % tops,
+        depth: i,
+        layer: sequence.length - i,
+        x: x,
+        y: y,
+        w: 0.17 * scale,
+        h: 0.155 * scale,
+        rot: rot,
+      ),
+    );
   }
   return items;
 }
@@ -585,7 +583,7 @@ LevelDef dailyLevel(DateTime day) {
   final local = DateTime(day.year, day.month, day.day);
   final key = local.year * 10000 + local.month * 100 + local.day;
   return _daily.putIfAbsent(key, () {
-    const spec = Spec(cats: 12, active: 2, tray: 6, piles: 8, park: 0.10);
+    const spec = Spec(cats: 10, active: 2, tray: 7, piles: 7, park: 0.08);
     final room = roomOrder[key % roomOrder.length];
     for (var salt = 1; salt <= 40; salt++) {
       final level = _attempt(900000 + key, salt, spec: spec, room: room, displayId: 0);

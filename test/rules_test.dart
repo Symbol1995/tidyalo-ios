@@ -9,6 +9,7 @@ LevelDef _handmade() {
     traySlots: 2,
     queue: const ['book', 'mug', 'lamp'],
     salt: 0,
+    capacity: 3,
     solution: const [0, 2, 3, 1, 4, 5, 6, 7, 8],
     items: const [
       Item(id: 0, kind: 'book', pile: 0, depth: 0, layer: 6, x: 0.18, y: 0.25),
