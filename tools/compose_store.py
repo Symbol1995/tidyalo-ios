@@ -21,21 +21,6 @@ INK = (62, 36, 24)
 WHITE = (255, 255, 255)
 
 
-def fit_size(line: str, target: int) -> int:
-    lo, hi = 90, 220
-    best = lo
-    while lo <= hi:
-        mid = (lo + hi) // 2
-        font = ImageFont.truetype(FONT, mid)
-        box = font.getbbox(line)
-        if box[2] - box[0] <= target:
-            best = mid
-            lo = mid + 1
-        else:
-            hi = mid - 1
-    return best
-
-
 def shrink_cloud(banner: Image.Image) -> Image.Image:
     """Squash the cloud header so the gameplay window can start higher."""
     width, height = banner.size
@@ -49,12 +34,28 @@ def shrink_cloud(banner: Image.Image) -> Image.Image:
     return out
 
 
-def draw_headline(base: Image.Image, line1: str, line2: str) -> Image.Image:
+def shared_headline_size(width: int) -> int:
+    """One size for every shot, set by the widest line so they match."""
+    target = int(width * 0.86)
+    lines = [line for pair in HEADLINES for line in pair]
+    lo, hi = 90, 220
+    best = lo
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        font = ImageFont.truetype(FONT, mid)
+        widest = max(font.getbbox(line)[2] - font.getbbox(line)[0] for line in lines)
+        stroke = max(12, mid // 11)
+        if widest + stroke * 2 <= target:
+            best = mid
+            lo = mid + 1
+        else:
+            hi = mid - 1
+    return best
+
+
+def draw_headline(base: Image.Image, line1: str, line2: str, size: int) -> Image.Image:
     canvas = base.convert("RGBA")
     width = canvas.width
-    longest = line1 if len(line1) >= len(line2) else line2
-    # Longest line fills the cloud; both lines share that size so they stay a pair.
-    size = fit_size(longest, int(width * 0.90))
     font = ImageFont.truetype(FONT, size)
     stroke = max(12, size // 11)
     gap = max(6, size // 18)
@@ -117,7 +118,8 @@ def compose(index: int) -> Image.Image:
     )
     base = Image.alpha_composite(base, plate)
     line1, line2 = HEADLINES[index]
-    return draw_headline(base.convert("RGB"), line1, line2).convert("RGB")
+    size = shared_headline_size(banner.width)
+    return draw_headline(base.convert("RGB"), line1, line2, size).convert("RGB")
 
 
 def main() -> None:

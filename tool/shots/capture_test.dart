@@ -142,38 +142,29 @@ void main() {
       });
       await tester.pump();
       final level = campaignLevel(id);
-      final sim = Session(level);
-      final prelude = <int>[];
-      int? flightStep;
-      for (final step in level.solution) {
-        final item = sim.layout.firstWhere((candidate) => candidate.id == step);
-        final matches = sim.state.slots.any(
-          (slot) => slot.kind == item.kind && slot.filled < level.capacity,
-        );
-        final result = sim.tap(step);
-        if (result is! TapOk) break;
-        if (sim.state.tray.isNotEmpty && matches && prelude.length >= 4) {
-          flightStep = step;
-          break;
-        }
-        prelude.add(step);
-      }
-      expect(
-        flightStep,
-        isNotNull,
-        reason: '$name has a plaque flight after a parked item',
-      );
-      for (final step in prelude) {
+      final plan = _midGamePlan(level);
+      expect(plan, isNotNull, reason: '$name reaches a stocked tray');
+      for (final step in plan!.prelude) {
         await tester.tap(find.byKey(Key('item-$step')), warnIfMissed: false);
         await tester.pumpAndSettle();
       }
       await tester.tap(
-        find.byKey(Key('item-$flightStep')),
+        find.byKey(Key('item-${plan.flight}')),
         warnIfMissed: false,
       );
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 160));
-      expect(find.byKey(const Key('tray-item-0')), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.byKey(const Key('tray-item-2')), findsOneWidget);
+      final counts = <String, int>{};
+      for (final kind in plan.tray) {
+        counts[kind] = (counts[kind] ?? 0) + 1;
+      }
+      expect(
+        counts.values.any((count) => count >= 2),
+        isTrue,
+        reason: '$name tray has a pair',
+      );
+      expect(plan.tray.length, inInclusiveRange(3, 4));
       await _save(tester, '${dir.path}/$name.png', 3);
     }
 
@@ -182,6 +173,130 @@ void main() {
     await shotLevel(41, 'living');
     await shotLevel(1, 'bedroom');
   });
+}
+
+class _MidGame {
+  const _MidGame(this.prelude, this.flight, this.tray);
+
+  final List<int> prelude;
+  final int flight;
+  final List<String> tray;
+}
+
+bool _trayStocked(List<String> tray) {
+  if (tray.length < 3 || tray.length > 4) return false;
+  final counts = <String, int>{};
+  for (final kind in tray) {
+    counts[kind] = (counts[kind] ?? 0) + 1;
+  }
+  return counts.values.any((count) => count >= 2);
+}
+
+/// Parks until the tray holds 3 or 4 items with a pair, then a safe plaque flight.
+_MidGame? _midGamePlan(LevelDef level) {
+  final sim = Session(level);
+  final prelude = <int>[];
+  Item? byId(int id) => sim.layout.where((item) => item.id == id).firstOrNull;
+  bool openMatch(String kind) {
+    return sim.state.slots.any(
+      (slot) => slot.kind == kind && slot.filled < level.capacity,
+    );
+  }
+
+  bool flightKeepsTray(Item item) {
+    if (!openMatch(item.kind)) return false;
+    final slot = sim.state.slots.firstWhere(
+      (candidate) =>
+          candidate.kind == item.kind && candidate.filled < level.capacity,
+    );
+    final completes = slot.filled + 1 >= level.capacity;
+    if (completes && sim.state.tray.contains(item.kind)) return false;
+    if (completes &&
+        sim.state.upcoming.isNotEmpty &&
+        sim.state.tray.contains(sim.state.upcoming.first)) {
+      return false;
+    }
+    return _trayStocked(sim.state.tray);
+  }
+
+  int safety(String kind) {
+    final at = sim.state.upcoming.indexOf(kind);
+    return at < 0 ? 0 : at;
+  }
+
+  bool completionSwallows(int id) {
+    final item = byId(id);
+    if (item == null) return true;
+    final slots = sim.state.slots.where(
+      (candidate) =>
+          candidate.kind == item.kind && candidate.filled < level.capacity,
+    );
+    if (slots.isEmpty || slots.first.filled + 1 < level.capacity) return false;
+    if (sim.state.upcoming.isEmpty) return sim.state.tray.isNotEmpty;
+    return sim.state.tray.contains(sim.state.upcoming.first) ||
+        sim.state.tray.contains(item.kind);
+  }
+
+  for (var guard = 0; guard < 40; guard++) {
+    final free = Engine.freeIds(sim.layout, sim.state.remaining);
+    int? safest(bool pairsOnly) {
+      int? best;
+      var bestScore = -1;
+      for (final id in free) {
+        final item = byId(id);
+        if (item == null || openMatch(item.kind)) continue;
+        final paired = sim.state.tray.contains(item.kind);
+        if (pairsOnly != paired) continue;
+        final score = safety(item.kind);
+        if (score > bestScore) {
+          bestScore = score;
+          best = id;
+        }
+      }
+      return best;
+    }
+
+    int? flight;
+    for (final id in free) {
+      final item = byId(id);
+      if (item != null && flightKeepsTray(item)) {
+        flight = id;
+        break;
+      }
+    }
+    if (flight != null) return _MidGame(prelude, flight, [...sim.state.tray]);
+
+    final int? pick;
+    final pairPick = sim.state.tray.length < 4 ? safest(true) : null;
+    final freshPick = safest(false);
+    if (pairPick != null) {
+      pick = pairPick;
+    } else if (freshPick != null &&
+        (sim.state.tray.length < 3 || !_trayStocked(sim.state.tray))) {
+      pick = freshPick;
+    } else {
+      int? gentle;
+      int? any;
+      for (final id in free) {
+        final item = byId(id);
+        if (item == null || !openMatch(item.kind)) continue;
+        any ??= id;
+        if (!completionSwallows(id)) gentle ??= id;
+      }
+      if (gentle != null) {
+        pick = gentle;
+      } else if (freshPick != null && sim.state.tray.length < 4) {
+        pick = freshPick;
+      } else {
+        pick = any;
+      }
+    }
+    if (pick == null) return null;
+    if (sim.tap(pick) is! TapOk) return null;
+    prelude.add(pick);
+    if (sim.state.isClear) return null;
+  }
+  return null;
 }
 
 Future<void> _loadFonts() async {

@@ -282,8 +282,8 @@ class _PlayPageState extends State<PlayPage> with TickerProviderStateMixin {
           ),
           Positioned(
             top: pad.top + 2,
-            left: 8,
-            right: 8,
+            left: 4,
+            right: 4,
             child: Column(
               children: [
                 Row(
@@ -539,12 +539,13 @@ class _Baskets extends StatelessWidget {
     }
     final roomy = slots.length <= 3;
     return SizedBox(
-      height: roomy ? 118 : 104,
+      height: roomy ? 124 : 116,
       child: Row(
         children: [
           for (var i = 0; i < slots.length; i++) ...[
-            if (i > 0) const SizedBox(width: 6),
+            if (i > 0) const SizedBox(width: 4),
             Expanded(
+              flex: _nameFlex(labelFor(slots[i].kind)),
               child: _Plaque(
                 key: i < slotKeys.length ? slotKeys[i] : null,
                 kind: slots[i].kind,
@@ -559,6 +560,12 @@ class _Baskets extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Longer names borrow a little width from short ones so German and Arabic still fit.
+int _nameFlex(String name) {
+  final extra = name.runes.length - 6;
+  return extra <= 0 ? 6 : 6 + extra;
 }
 
 class _Plaque extends StatefulWidget {
@@ -613,60 +620,82 @@ class _PlaqueState extends State<_Plaque> with SingleTickerProviderStateMixin {
         final scale = 1 + math.sin(_pop.value * math.pi) * 0.08;
         return Transform.scale(scale: scale, child: child);
       },
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          Image.asset('assets/art/ui/plaque.png', fit: BoxFit.fill),
-          Padding(
-            padding: EdgeInsets.fromLTRB(
-              widget.roomy ? 12 : 6,
-              widget.roomy ? 22 : 16,
-              6,
-              8,
-            ),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: widget.roomy ? 54 : 40,
-                  height: widget.roomy ? 54 : 40,
-                  child: ItemSprite(widget.kind),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final w = constraints.maxWidth;
+          final h = constraints.maxHeight;
+          final icon = (h * (widget.roomy ? 0.32 : 0.28)).clamp(22.0, 36.0);
+          final family = Localizations.localeOf(context).languageCode == 'ar'
+              ? 'Cairo'
+              : 'Nunito';
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              Image.asset('assets/art/ui/plaque.png', fit: BoxFit.fill),
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  w * 0.15,
+                  h * 0.28,
+                  w * 0.18,
+                  h * 0.16,
                 ),
-                SizedBox(width: widget.roomy ? 6 : 2),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      FittedBox(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        SizedBox(
+                          width: icon,
+                          height: icon,
+                          child: ItemSprite(widget.kind),
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Align(
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                '${widget.filled}/${widget.capacity}',
+                                style: TextStyle(
+                                  fontFamily: family,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: widget.roomy ? 15 : 13,
+                                  color: const Color(0xFF1F8A86),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const Spacer(),
+                    SizedBox(
+                      width: double.infinity,
+                      height: widget.roomy ? 20 : 18,
+                      child: FittedBox(
                         fit: BoxFit.scaleDown,
                         alignment: AlignmentDirectional.centerStart,
                         child: Text(
                           widget.name,
                           maxLines: 1,
+                          softWrap: false,
                           style: TextStyle(
-                            fontFamily: 'Nunito',
+                            fontFamily: family,
                             fontWeight: FontWeight.w800,
-                            fontSize: widget.roomy ? 15 : 13,
+                            fontSize: 15,
+                            height: 1,
                             color: const Color(0xFF3C2F2A),
                           ),
                         ),
                       ),
-                      Text(
-                        '${widget.filled}/${widget.capacity}',
-                        style: TextStyle(
-                          fontFamily: 'Nunito',
-                          fontWeight: FontWeight.w800,
-                          fontSize: widget.roomy ? 18 : 14,
-                          color: const Color(0xFF1F8A86),
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-          ),
-        ],
+              ),
+            ],
+          );
+        },
       ),
     );
   }
