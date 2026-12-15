@@ -1,0 +1,163 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:tidyalo/main.dart';
+import 'package:tidyalo/services/ads_service.dart';
+import 'package:tidyalo/services/feedback.dart';
+import 'package:tidyalo/state/app_state.dart';
+import 'package:tidyalo/state/progress.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('render store screenshots', (tester) async {
+    AudioService.instance.platformEnabled = false;
+    Haptics.platformEnabled = false;
+    Motion.ambient = false;
+    AdsService.instance.forceHidden = true;
+    await tester.runAsync(_loadFonts);
+
+    const shots = <(String, Size, double)>[
+      ('iphone_6_7', Size(1290, 2796), 3),
+      ('iphone_6_5', Size(1284, 2778), 3),
+    ];
+
+    for (final shot in shots) {
+      final dir = Directory('docs/store/screenshots/${shot.$1}');
+      dir.createSync(recursive: true);
+      final logical = Size(shot.$2.width / shot.$3, shot.$2.height / shot.$3);
+      await _frame(tester, logical, shot.$3, top: shot.$1 == 'iphone_6_7' ? 59 : 47);
+
+      await _home(tester, unlocked: 28, stars: {for (var i = 1; i <= 24; i++) i: (i % 3) + 1});
+      await _save(tester, '${dir.path}/01_home.png', shot.$3);
+
+      await tester.tap(find.byKey(const Key('open-map')));
+      await tester.pumpAndSettle();
+      await _save(tester, '${dir.path}/03_map.png', shot.$3);
+
+      await _openNode(tester, 24);
+      await _save(tester, '${dir.path}/02_play.png', shot.$3);
+
+      await tester.tap(find.byType(BackButton).first);
+      await tester.pumpAndSettle();
+      await _openNode(tester, 1);
+      for (var i = 0; i < 6; i++) {
+        await tester.tap(find.byKey(Key('item-$i')));
+        await tester.pump();
+      }
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('win-panel')), findsOneWidget);
+      await _save(tester, '${dir.path}/04_cleared.png', shot.$3);
+
+      await _home(tester, unlocked: 28, stars: {for (var i = 1; i <= 20; i++) i: 3}, theme: 'dark');
+      // ignore: avoid_print
+      await tester.tap(find.byKey(const Key('open-map')));
+      await tester.pumpAndSettle();
+      await _openNode(tester, 24);
+      await _save(tester, '${dir.path}/05_play_dark.png', shot.$3);
+    }
+  });
+}
+
+Future<void> _loadFonts() async {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  final families = <String, List<String>>{
+    'Nunito': [
+      'assets/fonts/Nunito-Regular.ttf',
+      'assets/fonts/Nunito-Medium.ttf',
+      'assets/fonts/Nunito-SemiBold.ttf',
+      'assets/fonts/Nunito-Bold.ttf',
+    ],
+    'Cairo': [
+      'assets/fonts/Cairo-Regular.ttf',
+      'assets/fonts/Cairo-Medium.ttf',
+      'assets/fonts/Cairo-SemiBold.ttf',
+      'assets/fonts/Cairo-Bold.ttf',
+    ],
+    'Roboto': ['assets/fonts/Roboto-Regular.ttf', 'assets/fonts/Roboto-Medium.ttf'],
+  };
+  for (final entry in families.entries) {
+    final loader = FontLoader(entry.key);
+    for (final path in entry.value) {
+      loader.addFont(rootBundle.load(path));
+    }
+    await loader.load();
+  }
+  var dir = File(Platform.resolvedExecutable).parent;
+  File? icons;
+  for (var i = 0; i < 8 && icons == null; i++) {
+    for (final candidate in [
+      File('${dir.path}/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf'),
+      File('${dir.path}/cache/artifacts/material_fonts/MaterialIcons-Regular.otf'),
+    ]) {
+      if (candidate.existsSync()) icons = candidate;
+    }
+    dir = dir.parent;
+  }
+  if (icons == null) throw StateError('MaterialIcons font not found from ${Platform.resolvedExecutable}');
+  final bytes = await icons.readAsBytes();
+  final iconLoader = FontLoader('MaterialIcons')..addFont(Future.value(ByteData.sublistView(bytes)));
+  await iconLoader.load();
+}
+
+Future<void> _frame(WidgetTester tester, Size logical, double dpr, {required double top}) async {
+  tester.view.physicalSize = Size(logical.width * dpr, logical.height * dpr);
+  tester.view.devicePixelRatio = dpr;
+  tester.view.padding = FakeViewPadding(top: top * dpr, bottom: 34 * dpr);
+  tester.view.viewPadding = FakeViewPadding(top: top * dpr, bottom: 34 * dpr);
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  addTearDown(tester.view.resetPadding);
+  addTearDown(tester.view.resetViewPadding);
+}
+
+Future<void> _home(
+  WidgetTester tester, {
+  required int unlocked,
+  required Map<int, int> stars,
+  String theme = 'system',
+}) async {
+  final state = AppState(
+    store: MemoryProgressStore(),
+    initial: Progress(languageChosen: true, language: 'en', howToSeen: true, unlocked: unlocked, stars: stars, theme: theme),
+  );
+  await tester.pumpWidget(
+    RepaintBoundary(
+      key: const Key('shot'),
+      child: TidyaloApp(key: UniqueKey(), state: state),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+Future<void> _openNode(WidgetTester tester, int id) async {
+  final node = find.byKey(Key('level-node-$id'));
+  for (var i = 0; i < 16 && node.evaluate().isEmpty; i++) {
+    await tester.drag(find.byType(ListView).first, const Offset(0, -420));
+    await tester.pumpAndSettle();
+  }
+  if (node.evaluate().isEmpty) {
+    for (var i = 0; i < 16 && node.evaluate().isEmpty; i++) {
+      await tester.drag(find.byType(ListView).first, const Offset(0, 420));
+      await tester.pumpAndSettle();
+    }
+  }
+  expect(node, findsOneWidget);
+  await tester.ensureVisible(node);
+  await tester.pumpAndSettle();
+  await tester.tap(node);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _save(WidgetTester tester, String path, double pixelRatio) async {
+  await tester.runAsync(() async {
+    final boundary = tester.renderObject<RenderRepaintBoundary>(find.byKey(const Key('shot')));
+    final image = await boundary.toImage(pixelRatio: pixelRatio);
+    final data = await image.toByteData(format: ui.ImageByteFormat.png);
+    File(path).writeAsBytesSync(data!.buffer.asUint8List());
+  });
+}
