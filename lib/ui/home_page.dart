@@ -25,7 +25,7 @@ class HomePage extends StatelessWidget {
         final room = roomForLevel(level);
         final today = DateTime.now();
         final done = state.progress.dailyDone(dailyKey(today));
-        final preview = campaignLevel(level).queue.take(4).toList();
+        final preview = [for (final item in campaignLevel(level).items.take(16)) item.kind];
         return Scaffold(
           backgroundColor: Colors.transparent,
           body: SafeArea(
@@ -52,7 +52,7 @@ class HomePage extends StatelessWidget {
                     child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      SizedBox(height: 230, child: HomeHero(room: room, kinds: preview)),
+                      SizedBox(height: 300, child: HomeHero(room: room, kinds: preview)),
                       const SizedBox(height: 22),
                       Text(s.t('tagline'), style: Theme.of(context).textTheme.headlineSmall),
                       const SizedBox(height: 6),

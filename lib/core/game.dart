@@ -40,17 +40,16 @@ class Spec {
   final double park;
 }
 
-/// Smooth steps: more categories, slightly less tray room, a little more parking.
+/// Dense rooms from the first level. Item count is categories × 3.
 Spec specFor(int levelId) {
-  if (levelId <= 8) return const Spec(cats: 2, active: 2, tray: 7, piles: 2, park: 0.05);
-  if (levelId <= 16) return const Spec(cats: 3, active: 2, tray: 7, piles: 3, park: 0.12);
-  if (levelId <= 28) return const Spec(cats: 4, active: 2, tray: 6, piles: 4, park: 0.16);
-  if (levelId <= 40) return const Spec(cats: 5, active: 2, tray: 6, piles: 4, park: 0.20);
-  if (levelId <= 55) return const Spec(cats: 6, active: 3, tray: 6, piles: 5, park: 0.22);
-  if (levelId <= 70) return const Spec(cats: 7, active: 3, tray: 5, piles: 6, park: 0.24);
-  if (levelId <= 85) return const Spec(cats: 8, active: 3, tray: 5, piles: 6, park: 0.26);
-  if (levelId <= 100) return const Spec(cats: 9, active: 3, tray: 5, piles: 7, park: 0.28);
-  return const Spec(cats: 10, active: 3, tray: 5, piles: 7, park: 0.30);
+  if (levelId <= 12) return const Spec(cats: 7, active: 2, tray: 7, piles: 7, park: 0.06);
+  if (levelId <= 24) return const Spec(cats: 8, active: 2, tray: 7, piles: 8, park: 0.08);
+  if (levelId <= 40) return const Spec(cats: 10, active: 2, tray: 6, piles: 8, park: 0.08);
+  if (levelId <= 55) return const Spec(cats: 12, active: 3, tray: 6, piles: 9, park: 0.10);
+  if (levelId <= 70) return const Spec(cats: 14, active: 3, tray: 6, piles: 9, park: 0.10);
+  if (levelId <= 85) return const Spec(cats: 16, active: 3, tray: 5, piles: 10, park: 0.12);
+  if (levelId <= 100) return const Spec(cats: 18, active: 3, tray: 5, piles: 10, park: 0.12);
+  return const Spec(cats: 20, active: 3, tray: 5, piles: 10, park: 0.12);
 }
 
 const roomOrder = <String>[
@@ -492,21 +491,22 @@ List<Item> _layout(Spec spec, Rng rng, List<String> sequence) {
     }
     piles[best].add(i);
   }
-  final cols = spec.piles > 3 ? 3 : spec.piles;
+  final cols = (spec.piles / 3).ceil().clamp(3, 4);
   final rows = (spec.piles + cols - 1) ~/ cols;
   final items = <Item>[];
   for (var p = 0; p < piles.length; p++) {
     final col = p % cols;
     final row = p ~/ cols;
-    var cx = 0.22 + col * (0.56 / (cols > 1 ? cols - 1 : 1));
-    var cy = 0.24 + row * (0.52 / (rows > 1 ? rows - 1 : 1));
+    var cx = 0.14 + col * (0.74 / (cols > 1 ? cols - 1 : 1));
+    var cy = 0.24 + row * (0.62 / (rows > 1 ? rows - 1 : 1));
     if (cols == 1) cx = 0.5;
-    if (rows == 1) cy = 0.48;
-    cx += (rng.nextDouble() - 0.5) * 0.03;
+    if (rows == 1) cy = 0.55;
+    cx += (rng.nextDouble() - 0.5) * 0.035;
     cy += (rng.nextDouble() - 0.5) * 0.03;
     for (var depth = 0; depth < piles[p].length; depth++) {
       final index = piles[p][depth];
       rng.nextDouble();
+      final fan = (depth % 2 == 0 ? 1 : -1) * depth * 0.012;
       items.add(
         Item(
           id: index,
@@ -514,9 +514,11 @@ List<Item> _layout(Spec spec, Rng rng, List<String> sequence) {
           pile: p,
           depth: depth,
           layer: sequence.length - index,
-          x: (cx + (rng.nextDouble() - 0.5) * 0.045 + depth * 0.012).clamp(0.12, 0.88),
-          y: (cy + (rng.nextDouble() - 0.5) * 0.04 + depth * 0.016).clamp(0.12, 0.88),
-          rot: ((index % 5) - 2) * 0.045,
+          x: (cx + fan + (rng.nextDouble() - 0.5) * 0.02).clamp(0.08, 0.92),
+          y: (cy + depth * 0.016 + (rng.nextDouble() - 0.5) * 0.016).clamp(0.12, 0.94),
+          w: 0.175,
+          h: 0.16,
+          rot: ((index % 7) - 3) * 0.06,
         ),
       );
     }
@@ -583,7 +585,7 @@ LevelDef dailyLevel(DateTime day) {
   final local = DateTime(day.year, day.month, day.day);
   final key = local.year * 10000 + local.month * 100 + local.day;
   return _daily.putIfAbsent(key, () {
-    const spec = Spec(cats: 5, active: 2, tray: 6, piles: 4, park: 0.20);
+    const spec = Spec(cats: 12, active: 2, tray: 6, piles: 8, park: 0.10);
     final room = roomOrder[key % roomOrder.length];
     for (var salt = 1; salt <= 40; salt++) {
       final level = _attempt(900000 + key, salt, spec: spec, room: room, displayId: 0);

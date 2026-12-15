@@ -19,8 +19,10 @@ void main() {
       expect(found, isNotNull, reason: 'solver $id');
       expect(Engine.replay(level, order: found), isTrue, reason: 'solver replay $id');
     }
-    expect(campaignLevel(1).items.length, 6);
-    expect(campaignLevel(levelCount).items.length, 30);
+    expect(campaignLevel(1).items.length, greaterThanOrEqualTo(20));
+    expect(campaignLevel(levelCount).items.length, inInclusiveRange(40, 60));
+    final kinds = roomKinds.values.expand((list) => list).toSet();
+    expect(kinds.length, greaterThanOrEqualTo(40));
   });
 
   test('daily rooms are stable and solvable', () {

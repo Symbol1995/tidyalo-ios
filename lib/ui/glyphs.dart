@@ -120,14 +120,21 @@ class _D {
 
   void shadow() {
     canvas.drawOval(
-      Rect.fromCenter(center: Offset(50 * u, 88 * u), width: 58 * u, height: 12 * u),
-      Paint()..color = const Color(0x33000000),
+      Rect.fromCenter(center: Offset(50 * u, 90 * u), width: 62 * u, height: 16 * u),
+      Paint()..color = const Color(0x55000000),
     );
   }
 
-  void rr(double x, double y, double w, double h, double r, Color fill, {Color stroke = _ink, double sw = 2.6}) {
+  void rr(double x, double y, double w, double h, double r, Color fill, {Color stroke = _ink, double sw = 4.4}) {
     final rect = RRect.fromRectAndRadius(Rect.fromLTWH(x * u, y * u, w * u, h * u), Radius.circular(r * u));
     canvas.drawRRect(rect, Paint()..color = fill);
+    canvas.drawRRect(
+      rect,
+      Paint()
+        ..color = const Color(0xFFFFFBF7)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = (sw + 2.4) * u,
+    );
     canvas.drawRRect(
       rect,
       Paint()
@@ -137,19 +144,29 @@ class _D {
     );
   }
 
-  void circ(double x, double y, double r, Color fill, {Color stroke = _ink, double sw = 2.6}) {
+  void circ(double x, double y, double r, Color fill, {Color stroke = _ink, double sw = 4.4}) {
     canvas.drawCircle(Offset(x * u, y * u), r * u, Paint()..color = fill);
-    canvas.drawCircle(
-      Offset(x * u, y * u),
-      r * u,
-      Paint()
-        ..color = stroke
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = sw * u,
-    );
+    if (stroke.a > 0) {
+      canvas.drawCircle(
+        Offset(x * u, y * u),
+        r * u,
+        Paint()
+          ..color = const Color(0xFFFFFBF7)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = (sw + 2.2) * u,
+      );
+      canvas.drawCircle(
+        Offset(x * u, y * u),
+        r * u,
+        Paint()
+          ..color = stroke
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = sw * u,
+      );
+    }
   }
 
-  void oval(double x, double y, double w, double h, Color fill, {Color stroke = _ink, double sw = 2.6, bool lined = true}) {
+  void oval(double x, double y, double w, double h, Color fill, {Color stroke = _ink, double sw = 4.2, bool lined = true}) {
     final rect = Rect.fromLTWH(x * u, y * u, w * u, h * u);
     canvas.drawOval(rect, Paint()..color = fill);
     if (lined) {
@@ -163,7 +180,7 @@ class _D {
     }
   }
 
-  void line(double x1, double y1, double x2, double y2, [Color color = _ink, double sw = 2.8]) {
+  void line(double x1, double y1, double x2, double y2, [Color color = _ink, double sw = 4.2]) {
     canvas.drawLine(
       Offset(x1 * u, y1 * u),
       Offset(x2 * u, y2 * u),
@@ -174,7 +191,7 @@ class _D {
     );
   }
 
-  void poly(List<(double, double)> pts, Color fill, {Color stroke = _ink, double sw = 2.6}) {
+  void poly(List<(double, double)> pts, Color fill, {Color stroke = _ink, double sw = 4.2}) {
     final path = Path()..moveTo(pts.first.$1 * u, pts.first.$2 * u);
     for (final p in pts.skip(1)) {
       path.lineTo(p.$1 * u, p.$2 * u);

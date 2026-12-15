@@ -32,32 +32,47 @@ void main() {
       final logical = Size(shot.$2.width / shot.$3, shot.$2.height / shot.$3);
       await _frame(tester, logical, shot.$3, top: shot.$1 == 'iphone_6_7' ? 59 : 47);
 
-      await _home(tester, unlocked: 28, stars: {for (var i = 1; i <= 24; i++) i: (i % 3) + 1});
+      await _home(tester, unlocked: 18, stars: {for (var i = 1; i <= 16; i++) i: (i % 3) + 1});
       await _save(tester, '${dir.path}/01_home.png', shot.$3);
 
       await tester.tap(find.byKey(const Key('open-map')));
       await tester.pumpAndSettle();
       await _save(tester, '${dir.path}/03_map.png', shot.$3);
 
-      await _openNode(tester, 24);
+      await _home(tester, unlocked: 80, stars: {for (var i = 1; i <= 40; i++) i: (i % 3) + 1});
+      await tester.tap(find.byKey(const Key('open-map')));
+      await tester.pumpAndSettle();
+      await _openNode(tester, 60);
+      for (var i = 0; i < 8; i++) {
+        final key = find.byKey(Key('item-$i'));
+        if (key.evaluate().isEmpty) continue;
+        await tester.tap(key, warnIfMissed: false);
+        await tester.pumpAndSettle();
+      }
       await _save(tester, '${dir.path}/02_play.png', shot.$3);
 
       await tester.tap(find.byType(BackButton).first);
       await tester.pumpAndSettle();
       await _openNode(tester, 1);
-      for (var i = 0; i < 6; i++) {
-        await tester.tap(find.byKey(Key('item-$i')));
-        await tester.pump();
+      for (var i = 0; i < 80 && find.byKey(const Key('win-panel')).evaluate().isEmpty; i++) {
+        final key = find.byKey(Key('item-$i'));
+        if (key.evaluate().isEmpty) continue;
+        await tester.tap(key, warnIfMissed: false);
+        await tester.pumpAndSettle();
       }
-      await tester.pumpAndSettle();
       expect(find.byKey(const Key('win-panel')), findsOneWidget);
       await _save(tester, '${dir.path}/04_cleared.png', shot.$3);
 
-      await _home(tester, unlocked: 28, stars: {for (var i = 1; i <= 20; i++) i: 3}, theme: 'dark');
-      // ignore: avoid_print
+      await _home(tester, unlocked: 80, stars: {for (var i = 1; i <= 40; i++) i: 3}, theme: 'dark');
       await tester.tap(find.byKey(const Key('open-map')));
       await tester.pumpAndSettle();
-      await _openNode(tester, 24);
+      await _openNode(tester, 60);
+      for (var i = 0; i < 6; i++) {
+        final key = find.byKey(Key('item-$i'));
+        if (key.evaluate().isEmpty) continue;
+        await tester.tap(key, warnIfMissed: false);
+        await tester.pumpAndSettle();
+      }
       await _save(tester, '${dir.path}/05_play_dark.png', shot.$3);
     }
   });

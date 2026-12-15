@@ -6,7 +6,7 @@ Offline. No account. English, German, and Arabic.
 
 ## Play
 
-One hundred and ten levels, plus a daily room. Every level is generated so a recorded order clears the room, and a separate solver has to find a win as well. The tests play both back. Difficulty steps up by categories, pile depth, and how tight the tray is.
+One hundred and ten levels, plus a daily room. Early rooms already hold twenty-odd things; later rooms pile up toward sixty. Every level is generated so a recorded order clears the room, and a separate solver has to find a win as well. The tests play both back. Difficulty steps up by how many things are in the piles and how tight the tray is.
 
 Stars, undo, shuffle, and hints. A few hints are free, and a rewarded ad can earn another or add two tray slots after the tray fills. **Tidyalo Pro** (`tidyalo_remove_ads_pro`) removes ads and includes unlimited hints.
 

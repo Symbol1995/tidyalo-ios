@@ -74,120 +74,162 @@ class RoomPainter extends CustomPainter {
     }
   }
 
+  void _box(Canvas canvas, Rect rect, double radius, Color fill, {Color? line, double sw = 3}) {
+    final shape = RRect.fromRectAndRadius(rect, Radius.circular(radius));
+    canvas.drawRRect(shape, Paint()..color = fill);
+    if (line != null) {
+      canvas.drawRRect(
+        shape,
+        Paint()
+          ..color = line
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = sw,
+      );
+    }
+  }
+
   void _window(Canvas canvas, Size size, _RoomPalette p, double tidyT) {
-    final frame = RRect.fromRectAndRadius(
-      Rect.fromLTWH(size.width * 0.58, size.height * 0.08, size.width * 0.28, size.height * 0.24),
-      const Radius.circular(10),
-    );
-    canvas.drawRRect(frame, Paint()..color = Color.lerp(const Color(0xFFB7D7EA), const Color(0xFFD7EEF8), tidyT)!);
-    canvas.drawRRect(
-      frame,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 6
-        ..color = p.trim,
-    );
-    final midX = size.width * 0.72;
-    final midY = size.height * 0.20;
-    final paint = Paint()
+    final frame = Rect.fromLTWH(size.width * 0.62, size.height * 0.06, size.width * 0.28, size.height * 0.26);
+    _box(canvas, frame.inflate(8), 12, p.trim);
+    _box(canvas, frame, 8, Color.lerp(const Color(0xFF9EC8DE), const Color(0xFFE7F6FF), tidyT)!);
+    final bar = Paint()
       ..color = p.trim
       ..strokeWidth = 4;
-    canvas.drawLine(Offset(midX, size.height * 0.08), Offset(midX, size.height * 0.32), paint);
-    canvas.drawLine(Offset(size.width * 0.58, midY), Offset(size.width * 0.86, midY), paint);
+    canvas.drawLine(Offset(frame.center.dx, frame.top), Offset(frame.center.dx, frame.bottom), bar);
+    canvas.drawLine(Offset(frame.left, frame.center.dy), Offset(frame.right, frame.center.dy), bar);
+    canvas.drawRect(
+      Rect.fromLTWH(frame.left + 6, frame.top + 6, frame.width * 0.28, frame.height * 0.22),
+      Paint()..color = const Color(0x66FFFFFF),
+    );
+    _box(canvas, Rect.fromLTWH(frame.left - 10, frame.top + 8, 12, frame.height * 0.72), 4, p.rug);
+    _box(canvas, Rect.fromLTWH(frame.right - 2, frame.top + 8, 12, frame.height * 0.72), 4, p.rug);
   }
 
   void _rug(Canvas canvas, Size size, _RoomPalette p) {
+    final rug = Rect.fromCenter(center: Offset(size.width * 0.48, size.height * 0.78), width: size.width * 0.78, height: size.height * 0.28);
+    canvas.drawOval(rug, Paint()..color = p.rug);
+    canvas.drawOval(rug.deflate(14), Paint()..color = p.rug.withValues(alpha: 0.72)..style = PaintingStyle.stroke..strokeWidth = 6);
     canvas.drawOval(
-      Rect.fromCenter(center: Offset(size.width * 0.42, size.height * 0.78), width: size.width * 0.72, height: size.height * 0.22),
-      Paint()..color = p.rug,
-    );
-    canvas.drawOval(
-      Rect.fromCenter(center: Offset(size.width * 0.42, size.height * 0.78), width: size.width * 0.48, height: size.height * 0.12),
-      Paint()..color = p.rug.withValues(alpha: 0.55),
+      Rect.fromCenter(center: rug.center, width: rug.width * 0.42, height: rug.height * 0.42),
+      Paint()..color = const Color(0x22FFFFFF),
     );
   }
 
+  void _plantCorner(Canvas canvas, Size size) {
+    final x = size.width * 0.9;
+    final y = size.height * 0.58;
+    _box(canvas, Rect.fromCenter(center: Offset(x, y + 28), width: 28, height: 22), 6, const Color(0xFFC9895A), line: const Color(0xFF8A5A32), sw: 2);
+    canvas.drawOval(Rect.fromCenter(center: Offset(x - 8, y), width: 28, height: 34), Paint()..color = const Color(0xFF6E9A78));
+    canvas.drawOval(Rect.fromCenter(center: Offset(x + 10, y - 6), width: 26, height: 32), Paint()..color = const Color(0xFF8FBF8A));
+  }
+
   void _furniture(Canvas canvas, Size size, _RoomPalette p) {
+    final w = size.width;
+    final h = size.height;
+    final ink = const Color(0xFF5A4338);
     switch (room) {
       case 'kitchen':
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(Rect.fromLTWH(0, size.height * 0.34, size.width, size.height * 0.14), const Radius.circular(8)),
-          Paint()..color = p.wood,
-        );
-        canvas.drawCircle(Offset(size.width * 0.18, size.height * 0.40), 16, Paint()..color = p.trim);
+        _box(canvas, Rect.fromLTWH(0, h * 0.16, w * 0.58, h * 0.16), 6, p.wood, line: ink, sw: 2);
+        for (var i = 0; i < 3; i++) {
+          _box(canvas, Rect.fromLTWH(8 + i * w * 0.18, h * 0.18, w * 0.15, h * 0.11), 4, const Color(0xFFF6E7D2), line: ink, sw: 1.5);
+        }
+        _box(canvas, Rect.fromLTWH(0, h * 0.34, w, h * 0.08), 2, const Color(0xFFF7F1E6), line: ink, sw: 2);
+        _box(canvas, Rect.fromLTWH(0, h * 0.42, w, h * 0.12), 4, p.wood, line: ink, sw: 2);
+        canvas.drawOval(Rect.fromLTWH(w * 0.08, h * 0.35, w * 0.16, h * 0.06), Paint()..color = const Color(0xFFD5E8F2));
+        canvas.drawCircle(Offset(w * 0.16, h * 0.38), 5, Paint()..color = const Color(0xFF8FB4C9));
+        canvas.drawCircle(Offset(w * 0.72, h * 0.46), 10, Paint()..color = const Color(0xFF3C2F2A));
+        canvas.drawCircle(Offset(w * 0.86, h * 0.46), 10, Paint()..color = const Color(0xFF3C2F2A));
       case 'bathroom':
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromLTWH(size.width * 0.06, size.height * 0.50, size.width * 0.34, size.height * 0.16),
-            const Radius.circular(18),
-          ),
-          Paint()..color = const Color(0xFFF7FBFD),
-        );
+        for (var y = h * 0.28; y < h * 0.46; y += 18) {
+          canvas.drawLine(Offset(0, y), Offset(w, y), Paint()..color = const Color(0x228FB8D6));
+        }
+        _box(canvas, Rect.fromLTWH(w * 0.04, h * 0.48, w * 0.46, h * 0.16), 28, const Color(0xFFF7FBFD), line: ink, sw: 2.5);
+        _box(canvas, Rect.fromLTWH(w * 0.08, h * 0.52, w * 0.38, h * 0.08), 16, const Color(0xFFD7EEF8));
+        _box(canvas, Rect.fromLTWH(w * 0.62, h * 0.40, w * 0.32, h * 0.08), 6, p.wood, line: ink, sw: 2);
+        canvas.drawOval(Rect.fromLTWH(w * 0.70, h * 0.41, w * 0.16, h * 0.05), Paint()..color = const Color(0xFFE4F2FA));
+        _box(canvas, Rect.fromLTWH(w * 0.66, h * 0.16, w * 0.24, h * 0.20), 10, const Color(0xFFEAF6FC), line: p.trim, sw: 4);
+        _box(canvas, Rect.fromLTWH(w * 0.05, h * 0.18, w * 0.08, h * 0.22), 4, const Color(0xFFF4D6CF), line: ink, sw: 1.5);
       case 'study':
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(Rect.fromLTWH(size.width * 0.08, size.height * 0.40, size.width * 0.36, size.height * 0.08), const Radius.circular(6)),
-          Paint()..color = p.wood,
-        );
+        _box(canvas, Rect.fromLTWH(w * 0.04, h * 0.14, w * 0.22, h * 0.30), 4, p.wood, line: ink, sw: 2);
+        for (var i = 0; i < 4; i++) {
+          canvas.drawLine(Offset(w * 0.05, h * (0.20 + i * 0.05)), Offset(w * 0.24, h * (0.20 + i * 0.05)), Paint()..color = ink..strokeWidth = 1.4);
+        }
+        _box(canvas, Rect.fromLTWH(w * 0.08, h * 0.42, w * 0.48, h * 0.07), 4, const Color(0xFF8A5A32), line: ink, sw: 2);
+        _box(canvas, Rect.fromLTWH(w * 0.16, h * 0.49, w * 0.08, h * 0.10), 3, p.wood);
+        _box(canvas, Rect.fromLTWH(w * 0.40, h * 0.49, w * 0.08, h * 0.10), 3, p.wood);
+        canvas.drawOval(Rect.fromCenter(center: Offset(w * 0.22, h * 0.36), width: 36, height: 18), Paint()..color = const Color(0xFFF6E3A4));
       case 'kids':
-        canvas.drawCircle(Offset(size.width * 0.16, size.height * 0.22), 10, Paint()..color = const Color(0xFFF2C14E));
-        canvas.drawCircle(Offset(size.width * 0.28, size.height * 0.16), 6, Paint()..color = const Color(0xFFE07A9A));
+        _box(canvas, Rect.fromLTWH(w * 0.04, h * 0.46, w * 0.42, h * 0.12), 16, const Color(0xFFF4D6CF), line: ink, sw: 2);
+        _box(canvas, Rect.fromLTWH(w * 0.08, h * 0.42, w * 0.16, h * 0.07), 8, const Color(0xFFFFF6EA), line: ink, sw: 1.5);
+        _box(canvas, Rect.fromLTWH(w * 0.62, h * 0.30, w * 0.30, h * 0.22), 6, const Color(0xFFFFF3D4), line: ink, sw: 2);
+        for (var i = 0; i < 3; i++) {
+          canvas.drawCircle(Offset(w * (0.70 + i * 0.08), h * 0.38), 8, Paint()..color = [const Color(0xFFE07A9A), const Color(0xFF8FB8D6), const Color(0xFFF2C14E)][i]);
+        }
+        canvas.drawCircle(Offset(w * 0.18, h * 0.18), 8, Paint()..color = const Color(0xFFF2C14E));
+        canvas.drawCircle(Offset(w * 0.30, h * 0.14), 5, Paint()..color = const Color(0xFFE07A9A));
       case 'living':
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromLTWH(size.width * 0.06, size.height * 0.48, size.width * 0.4, size.height * 0.16),
-            const Radius.circular(16),
-          ),
-          Paint()..color = p.accent,
-        );
+        _box(canvas, Rect.fromLTWH(w * 0.04, h * 0.46, w * 0.55, h * 0.16), 18, p.accent, line: ink, sw: 2);
+        _box(canvas, Rect.fromLTWH(w * 0.08, h * 0.42, w * 0.16, h * 0.08), 10, const Color(0xFFF7F1E6), line: ink, sw: 1.5);
+        _box(canvas, Rect.fromLTWH(w * 0.28, h * 0.42, w * 0.16, h * 0.08), 10, const Color(0xFFF4D6CF), line: ink, sw: 1.5);
+        _box(canvas, Rect.fromLTWH(w * 0.22, h * 0.66, w * 0.28, h * 0.06), 8, p.wood, line: ink, sw: 2);
+        _box(canvas, Rect.fromLTWH(w * 0.78, h * 0.22, w * 0.16, h * 0.28), 4, p.wood, line: ink, sw: 2);
       case 'garage':
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(Rect.fromLTWH(0, size.height * 0.36, size.width * 0.42, size.height * 0.12), const Radius.circular(4)),
-          Paint()..color = const Color(0xFF8E96A3),
-        );
+        _box(canvas, Rect.fromLTWH(0, h * 0.34, w * 0.62, h * 0.08), 2, const Color(0xFF8E96A3), line: ink, sw: 2);
+        _box(canvas, Rect.fromLTWH(0, h * 0.42, w * 0.62, h * 0.10), 2, const Color(0xFF6E7480), line: ink, sw: 2);
+        canvas.drawCircle(Offset(w * 0.12, h * 0.38), 6, Paint()..color = const Color(0xFFE08A4D));
+        canvas.drawCircle(Offset(w * 0.22, h * 0.38), 6, Paint()..color = const Color(0xFF8FB8D6));
+        _box(canvas, Rect.fromLTWH(w * 0.72, h * 0.18, w * 0.22, h * 0.28), 4, const Color(0xFFD7C4A8), line: ink, sw: 2);
       case 'laundry':
-        canvas.drawCircle(Offset(size.width * 0.18, size.height * 0.40), 22, Paint()..color = const Color(0xFFF7FBFD));
-        canvas.drawCircle(Offset(size.width * 0.18, size.height * 0.40), 12, Paint()..color = const Color(0xFFB7D3E6));
+        _box(canvas, Rect.fromLTWH(w * 0.05, h * 0.34, w * 0.24, h * 0.22), 8, const Color(0xFFF7FBFD), line: ink, sw: 2);
+        _box(canvas, Rect.fromLTWH(w * 0.32, h * 0.34, w * 0.24, h * 0.22), 8, const Color(0xFFF7FBFD), line: ink, sw: 2);
+        canvas.drawCircle(Offset(w * 0.17, h * 0.45), 16, Paint()..color = const Color(0xFFD5E8F2));
+        canvas.drawCircle(Offset(w * 0.44, h * 0.45), 16, Paint()..color = const Color(0xFFD5E8F2));
+        _box(canvas, Rect.fromLTWH(w * 0.66, h * 0.48, w * 0.22, h * 0.12), 10, const Color(0xFFF4D6CF), line: ink, sw: 2);
       case 'balcony':
-        canvas.drawLine(
-          Offset(0, size.height * 0.42),
-          Offset(size.width, size.height * 0.42),
-          Paint()
-            ..color = p.trim
-            ..strokeWidth = 5,
-        );
+        canvas.drawRect(Rect.fromLTWH(0, 0, w, h * 0.42), Paint()..color = const Color(0xFFD7EEF8));
+        canvas.drawLine(Offset(0, h * 0.40), Offset(w, h * 0.40), Paint()..color = p.trim..strokeWidth = 8);
+        for (var x = 18.0; x < w; x += 28) {
+          canvas.drawLine(Offset(x, h * 0.40), Offset(x, h * 0.48), Paint()..color = p.trim..strokeWidth = 3);
+        }
+        _box(canvas, Rect.fromLTWH(w * 0.06, h * 0.50, w * 0.16, h * 0.10), 6, const Color(0xFFC9895A), line: ink, sw: 2);
+        canvas.drawOval(Rect.fromLTWH(w * 0.04, h * 0.40, w * 0.20, h * 0.12), Paint()..color = const Color(0xFF6E9A78));
       case 'nursery':
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromLTWH(size.width * 0.08, size.height * 0.46, size.width * 0.28, size.height * 0.14),
-            const Radius.circular(12),
-          ),
-          Paint()..color = const Color(0xFFF4D6CF),
-        );
+        _box(canvas, Rect.fromLTWH(w * 0.06, h * 0.40, w * 0.40, h * 0.16), 8, const Color(0xFFF7F1E6), line: ink, sw: 2);
+        for (var i = 0; i < 4; i++) {
+          canvas.drawLine(Offset(w * (0.10 + i * 0.08), h * 0.40), Offset(w * (0.10 + i * 0.08), h * 0.56), Paint()..color = ink..strokeWidth = 2);
+        }
+        _box(canvas, Rect.fromLTWH(w * 0.10, h * 0.44, w * 0.28, h * 0.06), 6, const Color(0xFFF4D6CF));
+        canvas.drawCircle(Offset(w * 0.26, h * 0.28), 6, Paint()..color = const Color(0xFFF2C14E));
+        canvas.drawCircle(Offset(w * 0.26, h * 0.34), 5, Paint()..color = const Color(0xFFE07A9A));
       case 'hallway':
+        _box(canvas, Rect.fromLTWH(w * 0.08, h * 0.10, w * 0.28, h * 0.36), 8, const Color(0xFFF6E7D2), line: ink, sw: 3);
+        canvas.drawCircle(Offset(w * 0.30, h * 0.30), 4, Paint()..color = const Color(0xFFE2C36A));
+        _box(canvas, Rect.fromLTWH(w * 0.48, h * 0.28, w * 0.40, h * 0.08), 4, p.wood, line: ink, sw: 2);
+        canvas.drawCircle(Offset(w * 0.56, h * 0.26), 8, Paint()..color = const Color(0xFF8FB8D6));
+        canvas.drawCircle(Offset(w * 0.70, h * 0.25), 8, Paint()..color = const Color(0xFFF4D6CF));
         canvas.drawRRect(
-          RRect.fromRectAndRadius(Rect.fromLTWH(size.width * 0.08, size.height * 0.12, size.width * 0.22, size.height * 0.32), const Radius.circular(8)),
-          Paint()..color = p.wood,
+          RRect.fromRectAndRadius(Rect.fromLTWH(w * 0.18, h * 0.62, w * 0.64, h * 0.10), const Radius.circular(8)),
+          Paint()..color = p.rug,
         );
       case 'pantry':
-        canvas.drawRect(Rect.fromLTWH(0, size.height * 0.18, size.width * 0.18, size.height * 0.26), Paint()..color = p.wood);
+        _box(canvas, Rect.fromLTWH(0, h * 0.14, w * 0.34, h * 0.32), 4, p.wood, line: ink, sw: 2);
+        for (var i = 0; i < 3; i++) {
+          canvas.drawLine(Offset(4, h * (0.22 + i * 0.08)), Offset(w * 0.32, h * (0.22 + i * 0.08)), Paint()..color = ink..strokeWidth = 2);
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(Rect.fromLTWH(10 + (i % 2) * 18, h * (0.16 + i * 0.08), 16, 18), const Radius.circular(4)),
+            Paint()..color = const Color(0xFFD7E8C8),
+          );
+        }
+        _box(canvas, Rect.fromLTWH(0, h * 0.46, w, h * 0.06), 2, const Color(0xFFF7F1E6), line: ink, sw: 2);
       default:
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromLTWH(size.width * 0.05, size.height * 0.48, size.width * 0.42, size.height * 0.14),
-            const Radius.circular(12),
-          ),
-          Paint()..color = p.wood,
-        );
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromLTWH(size.width * 0.10, size.height * 0.42, size.width * 0.18, size.height * 0.08),
-            const Radius.circular(8),
-          ),
-          Paint()..color = const Color(0xFFF7F1E6),
-        );
+        _box(canvas, Rect.fromLTWH(w * 0.04, h * 0.40, w * 0.08, h * 0.22), 6, p.wood, line: ink, sw: 2);
+        _box(canvas, Rect.fromLTWH(w * 0.10, h * 0.46, w * 0.46, h * 0.14), 12, const Color(0xFFF7F1E6), line: ink, sw: 2);
+        _box(canvas, Rect.fromLTWH(w * 0.14, h * 0.42, w * 0.14, h * 0.07), 8, const Color(0xFFF4D6CF), line: ink, sw: 1.5);
+        _box(canvas, Rect.fromLTWH(w * 0.32, h * 0.42, w * 0.14, h * 0.07), 8, const Color(0xFFE7D3B0), line: ink, sw: 1.5);
+        _box(canvas, Rect.fromLTWH(w * 0.70, h * 0.36, w * 0.18, h * 0.10), 6, p.wood, line: ink, sw: 2);
+        canvas.drawOval(Rect.fromLTWH(w * 0.74, h * 0.30, 22, 16), Paint()..color = const Color(0xFFF6E3A4));
     }
-    canvas.drawCircle(Offset(size.width * 0.9, size.height * 0.62), 18, Paint()..color = const Color(0xFF6E9A78).withValues(alpha: 0.85));
-    canvas.drawCircle(Offset(size.width * 0.9, size.height * 0.56), 10, Paint()..color = const Color(0xFF8FBF8A));
+    _plantCorner(canvas, size);
   }
 
   @override
@@ -335,7 +377,7 @@ _RoomPalette _palette(String room, bool dark) {
   };
 }
 
-/// A quiet hero used on the home screen: the current room with a few objects.
+/// Home preview: the current room already looking lived-in.
 class HomeHero extends StatelessWidget {
   const HomeHero({super.key, required this.room, required this.kinds});
 
@@ -344,21 +386,26 @@ class HomeHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(32),
-      child: Stack(
-        children: [
-          const Positioned.fill(child: SizedBox.shrink()),
-          Positioned.fill(child: RoomView(room: room, tidy: 0.25)),
-          for (var i = 0; i < kinds.length; i++)
-            Positioned(
-              left: 28.0 + (i % 3) * 78 + (i.isOdd ? 10 : 0),
-              top: 86.0 + (i ~/ 3) * 36 + math.sin(i.toDouble()) * 4,
-              width: 78,
-              height: 78,
-              child: GlyphView(kinds[i]),
-            ),
-        ],
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(32),
+        boxShadow: const [BoxShadow(color: Color(0x22000000), blurRadius: 18, offset: Offset(0, 8))],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(32),
+        child: Stack(
+          children: [
+            Positioned.fill(child: RoomView(room: room, tidy: 0.15)),
+            for (var i = 0; i < kinds.length; i++)
+              Positioned(
+                left: 18.0 + (i % 4) * 72 + (i.isOdd ? 8 : 0),
+                top: 108.0 + (i ~/ 4) * 42 + math.sin(i * 1.3) * 6,
+                width: 64,
+                height: 64,
+                child: Transform.rotate(angle: ((i % 5) - 2) * 0.08, child: GlyphView(kinds[i])),
+              ),
+          ],
+        ),
       ),
     );
   }

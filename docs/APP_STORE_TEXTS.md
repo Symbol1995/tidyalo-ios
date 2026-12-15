@@ -24,7 +24,7 @@ Each level is a cozy illustrated room: a bedroom, a kitchen, a bathroom, a study
 
 There is no timer.
 
-One hundred and ten levels open in a smooth line, from a few things on the floor to deeper piles and a tighter tray. Every level is built so it can be solved, and the game checks that solution. You always have a way through.
+One hundred and ten levels open in a smooth line, from a cluttered corner of about twenty things to rooms piled with fifty or sixty. Every level is built so it can be solved, and the game checks that solution. You always have a way through.
 
 Stars reward a clean clear. Undo steps back. A hint highlights one free item: a few are free, and a short video can earn another. If the tray fills up, you can step back or watch a short video for two extra slots. Tidyalo Pro is a one-time purchase: it removes ads and includes unlimited hints.
 
@@ -44,7 +44,7 @@ Jedes Level ist ein gezeichneter Raum: Schlafzimmer, Küche, Bad, Arbeitszimmer,
 
 Es gibt keine Uhr.
 
-Einhundertzehn Level werden langsam dichter, von ein paar Dingen auf dem Boden bis zu höheren Stapeln und einer knapperen Ablage. Jedes Level ist so gebaut, dass es lösbar ist, und das Spiel prüft diese Lösung. Es gibt immer einen Weg.
+Einhundertzehn Level werden langsam dichter, von einer vollen Ecke mit etwa zwanzig Dingen bis zu Räumen mit fünfzig oder sechzig. Jedes Level ist so gebaut, dass es lösbar ist, und das Spiel prüft diese Lösung. Es gibt immer einen Weg.
 
 Sterne belohnen ein sauberes Räumen. Rückgängig geht einen Schritt zurück. Ein Hinweis markiert einen freien Gegenstand: ein paar sind gratis, ein kurzes Video bringt einen weiteren. Ist die Ablage voll, kannst du zurückgehen oder ein kurzes Video für zwei weitere Plätze ansehen. Tidyalo Pro ist ein Einmalkauf: keine Werbung und unbegrenzte Hinweise.
 
@@ -64,7 +64,7 @@ Englisch, Deutsch und Arabisch.
 
 لا يوجد مؤقّت.
 
-مئة وعشرة مستويات تتدرج بهدوء، من أشياء قليلة على الأرض إلى أكوام أعمق وصينية أضيق. كل مستوى مبني بحيث يمكن حلّه، واللعبة تتحقق من هذا الحل. هناك دائمًا طريق.
+مئة وعشرة مستويات تتدرج بهدوء، من زاوية مزدحمة بنحو عشرين غرضًا إلى غرف فيها خمسون أو ستون. كل مستوى مبني بحيث يمكن حلّه، واللعبة تتحقق من هذا الحل. هناك دائمًا طريق.
 
 النجوم تكافئ ترتيبًا نظيفًا. التراجع يرجع خطوة. التلميح يُبرز غرضًا حرًا: تبدأ ببعض التلميحات المجانية، ويمكن لمقطع قصير أن يمنحك تلميحًا آخر. إذا امتلأت الصينية يمكنك التراجع أو مشاهدة مقطع قصير لمكانين إضافيين. تيديالو برو شراء لمرة واحدة: يزيل الإعلانات ويمنحك تلميحات بلا حد.
 

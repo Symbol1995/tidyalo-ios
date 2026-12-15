@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../core/game.dart';
@@ -21,7 +23,7 @@ class PlayPage extends StatefulWidget {
   State<PlayPage> createState() => _PlayPageState();
 }
 
-class _PlayPageState extends State<PlayPage> {
+class _PlayPageState extends State<PlayPage> with TickerProviderStateMixin {
   Session? _session;
   LevelDef? _level;
   bool _recorded = false;
@@ -30,6 +32,12 @@ class _PlayPageState extends State<PlayPage> {
   bool _pause = false;
   bool _hintOffer = false;
   bool _ready = false;
+  final _roomKey = GlobalKey();
+  final _trayKey = GlobalKey();
+  final _slotKeys = List<GlobalKey>.generate(3, (_) => GlobalKey());
+  final List<_Flyer> _flyers = [];
+  final List<_Burst> _bursts = [];
+  AnimationController? _confetti;
 
   Session get session => _session!;
   LevelDef get level => _level!;
@@ -43,6 +51,53 @@ class _PlayPageState extends State<PlayPage> {
     _level = widget.daily ? dailyLevel(DateTime.now()) : campaignLevel(widget.levelId);
     _session = Session(_level!);
     _howTo = !widget.daily && widget.levelId == 1 && !app.progress.howToSeen;
+  }
+
+  @override
+  void dispose() {
+    for (final flyer in _flyers) {
+      flyer.controller.dispose();
+    }
+    for (final burst in _bursts) {
+      burst.controller.dispose();
+    }
+    _confetti?.dispose();
+    super.dispose();
+  }
+
+  Offset? _centerOf(GlobalKey key) {
+    final box = key.currentContext?.findRenderObject() as RenderBox?;
+    final root = context.findRenderObject() as RenderBox?;
+    if (box == null || root == null || !box.hasSize) return null;
+    return box.localToGlobal(box.size.center(Offset.zero), ancestor: root);
+  }
+
+  Offset? _itemCenter(Item item) {
+    final room = _roomKey.currentContext?.findRenderObject() as RenderBox?;
+    final root = context.findRenderObject() as RenderBox?;
+    if (room == null || root == null || !room.hasSize) return null;
+    return room.localToGlobal(Offset(item.x * room.size.width, item.y * room.size.height), ancestor: root);
+  }
+
+  void _launch(String kind, Offset? from, Offset? to, {required bool burst}) {
+    if (from == null || to == null || !mounted) return;
+    final controller = AnimationController(vsync: this, duration: const Duration(milliseconds: 320));
+    final flyer = _Flyer(kind, from, to, controller);
+    _flyers.add(flyer);
+    controller.forward().whenComplete(() {
+      if (!mounted) return;
+      setState(() => _flyers.remove(flyer));
+      controller.dispose();
+    });
+    if (!burst) return;
+    final popController = AnimationController(vsync: this, duration: const Duration(milliseconds: 560));
+    final pop = _Burst(to, popController);
+    _bursts.add(pop);
+    popController.forward().whenComplete(() {
+      if (!mounted) return;
+      setState(() => _bursts.remove(pop));
+      popController.dispose();
+    });
   }
 
   void _record() {
@@ -59,6 +114,10 @@ class _PlayPageState extends State<PlayPage> {
 
   void _tap(int id) {
     final s = S(AppScope.of(context).languageCode);
+    final item = session.layout.where((candidate) => candidate.id == id).firstOrNull;
+    final from = item == null ? null : _itemCenter(item);
+    final slotIndex = item == null ? -1 : session.state.slots.indexWhere((slot) => slot.kind == item.kind && slot.filled < LevelDef.boxSize);
+    final to = slotIndex >= 0 ? _centerOf(_slotKeys[slotIndex]) : _centerOf(_trayKey);
     final result = session.tap(id);
     if (result is TapBlocked) {
       Haptics.deny();
@@ -83,7 +142,10 @@ class _PlayPageState extends State<PlayPage> {
       if (result.won) {
         AudioService.instance.win();
         _record();
+        _confetti?.dispose();
+        _confetti = AnimationController(vsync: this, duration: const Duration(milliseconds: 1200))..forward();
       }
+      if (item != null) _launch(item.kind, from, to, burst: result.completed);
       setState(() => _fail = false);
     }
   }
@@ -152,7 +214,7 @@ class _PlayPageState extends State<PlayPage> {
                     ],
                   ),
                   const SizedBox(height: 6),
-                  _Baskets(level: level, state: session.state, labelFor: s.kindName),
+                  _Baskets(level: level, state: session.state, labelFor: s.kindName, slotKeys: _slotKeys),
                   const SizedBox(height: 10),
                   Expanded(
                     child: ClipRRect(
@@ -167,6 +229,7 @@ class _PlayPageState extends State<PlayPage> {
                             final items = [...session.layout]..sort((a, b) => a.layer.compareTo(b.layer));
                             final free = Engine.freeIds(session.layout, session.state.remaining).toSet();
                             return Stack(
+                              key: _roomKey,
                               children: [
                                 Positioned.fill(child: RoomView(room: level.room, tidy: tidy, dark: dark)),
                                 for (final item in items)
@@ -181,7 +244,10 @@ class _PlayPageState extends State<PlayPage> {
                                         onTap: () => _tap(item.id),
                                         child: Transform.rotate(
                                           angle: item.rot,
-                                          child: GlyphView(item.kind, highlighted: session.hintId == item.id && free.contains(item.id)),
+                                          child: Opacity(
+                                            opacity: free.contains(item.id) ? 1 : 0.42,
+                                            child: GlyphView(item.kind, highlighted: session.hintId == item.id && free.contains(item.id)),
+                                          ),
                                         ),
                                       ),
                                     ),
@@ -193,7 +259,7 @@ class _PlayPageState extends State<PlayPage> {
                     ),
                   ),
                   const SizedBox(height: 10),
-                  _Tray(slots: session.traySlots, kinds: session.state.tray),
+                  _Tray(key: _trayKey, slots: session.traySlots, kinds: session.state.tray),
                   const SizedBox(height: 8),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -233,6 +299,18 @@ class _PlayPageState extends State<PlayPage> {
                 ],
               ),
             ),
+            for (final flyer in _flyers)
+              AnimatedBuilder(
+                animation: flyer.controller,
+                builder: (context, _) {
+                  final t = Curves.easeInOut.transform(flyer.controller.value);
+                  final arc = math.sin(t * math.pi) * -36;
+                  final pos = Offset.lerp(flyer.from, flyer.to, t)! + Offset(0, arc);
+                  return Positioned(left: pos.dx - 28, top: pos.dy - 28, width: 56, height: 56, child: GlyphView(flyer.kind));
+                },
+              ),
+            for (final burst in _bursts) _BurstView(burst: burst),
+            if (_confetti != null) Positioned.fill(child: IgnorePointer(child: _Confetti(animation: _confetti!))),
             if (_howTo) _Sheet(child: _HowTo(s: s, onDone: () {
               app.markHowTo();
               setState(() => _howTo = false);
@@ -288,11 +366,12 @@ class _PlayPageState extends State<PlayPage> {
 }
 
 class _Baskets extends StatelessWidget {
-  const _Baskets({required this.level, required this.state, required this.labelFor});
+  const _Baskets({required this.level, required this.state, required this.labelFor, required this.slotKeys});
 
   final LevelDef level;
   final EngineState state;
   final String Function(String kind) labelFor;
+  final List<GlobalKey> slotKeys;
 
   @override
   Widget build(BuildContext context) {
@@ -309,6 +388,7 @@ class _Baskets extends StatelessWidget {
             if (i > 0) const SizedBox(width: 8),
             Expanded(
               child: DecoratedBox(
+                key: i < slotKeys.length ? slotKeys[i] : null,
                 decoration: BoxDecoration(
                   color: colors.card,
                   borderRadius: BorderRadius.circular(20),
@@ -357,7 +437,7 @@ class _Baskets extends StatelessWidget {
 }
 
 class _Tray extends StatelessWidget {
-  const _Tray({required this.slots, required this.kinds});
+  const _Tray({super.key, required this.slots, required this.kinds});
 
   final int slots;
   final List<String> kinds;
@@ -565,6 +645,95 @@ class _HintOffer extends StatelessWidget {
           TextButton(onPressed: onClose, child: Text(s.t('notNow'))),
         ],
       ),
+    );
+  }
+}
+
+class _Flyer {
+  _Flyer(this.kind, this.from, this.to, this.controller);
+
+  final String kind;
+  final Offset from;
+  final Offset to;
+  final AnimationController controller;
+}
+
+class _Burst {
+  _Burst(this.at, this.controller);
+
+  final Offset at;
+  final AnimationController controller;
+}
+
+class _BurstView extends StatelessWidget {
+  const _BurstView({required this.burst});
+
+  final _Burst burst;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: burst.controller,
+      builder: (context, _) {
+        final t = burst.controller.value;
+        return Stack(
+          children: [
+            for (var i = 0; i < 8; i++)
+              Positioned(
+                left: burst.at.dx + math.cos(i * math.pi / 4) * 46 * t - 5,
+                top: burst.at.dy + math.sin(i * math.pi / 4) * 46 * t - 5,
+                child: Opacity(
+                  opacity: (1 - t).clamp(0, 1),
+                  child: Container(
+                    width: 10,
+                    height: 10,
+                    decoration: BoxDecoration(
+                      color: i.isEven ? const Color(0xFFE7B23C) : const Color(0xFF6E9A78),
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _Confetti extends StatelessWidget {
+  const _Confetti({required this.animation});
+
+  final Animation<double> animation;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: animation,
+      builder: (context, _) {
+        final t = animation.value;
+        final size = MediaQuery.sizeOf(context);
+        return Stack(
+          children: [
+            for (var i = 0; i < 28; i++)
+              Positioned(
+                left: (0.08 + (i % 7) * 0.13) * size.width + math.sin(i + t * 6) * 12,
+                top: -20 + t * (size.height * (0.45 + (i % 5) * 0.08)),
+                child: Opacity(
+                  opacity: t < 0.8 ? 1 : (1 - t) * 5,
+                  child: Transform.rotate(
+                    angle: t * 4 + i,
+                    child: Container(
+                      width: 8,
+                      height: 12,
+                      color: const [Color(0xFFE7B23C), Color(0xFF6E9A78), Color(0xFFE08A6D), Color(0xFF8FB8D6), Color(0xFFF4D6CF)][i % 5],
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }

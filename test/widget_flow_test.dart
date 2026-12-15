@@ -37,12 +37,12 @@ void main() {
     await tester.tap(find.byKey(const Key('howto-got-it')));
     await tester.pumpAndSettle();
 
-    for (var id = 0; id < 6; id++) {
-      await tester.tap(find.byKey(Key('item-$id')));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+    for (var id = 0; id < 80 && find.byKey(const Key('win-panel')).evaluate().isEmpty; id++) {
+      final key = find.byKey(Key('item-$id'));
+      if (key.evaluate().isEmpty) continue;
+      await tester.tap(key);
+      await tester.pumpAndSettle();
     }
-    await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('win-panel')), findsOneWidget);
     expect(state.progress.starsFor(1), 3);
