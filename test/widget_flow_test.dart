@@ -80,4 +80,53 @@ void main() {
     expect(find.byKey(const Key('level-node-4')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('first launch shows Remove ads and the hint button', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await pumpFresh(tester);
+    await tester.tap(find.byKey(const Key('lang-en')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('lang-continue')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('open-settings')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('open-settings')));
+    await tester.pumpAndSettle();
+    expect(find.text('Tidyalo Pro'), findsOneWidget);
+    expect(find.text('Remove ads'), findsOneWidget);
+    expect(find.text('Restore purchases'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('settings-back')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('continue-play')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('howto-got-it')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('howto-got-it')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('hint')), findsOneWidget);
+  });
+
+  testWidgets('rewarded hint offer is available on level 1', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final state = AppState(
+      store: MemoryProgressStore(),
+      initial: const Progress(languageChosen: true, language: 'en', howToSeen: true, freeHints: 0),
+    );
+    await tester.pumpWidget(TidyaloApp(state: state));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('continue-play')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('hint')));
+    await tester.pumpAndSettle();
+    expect(find.text('Need a nudge?'), findsOneWidget);
+    expect(find.text('Watch'), findsOneWidget);
+  });
 }

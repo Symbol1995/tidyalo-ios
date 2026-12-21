@@ -5,7 +5,7 @@ class AdPacing {
   const AdPacing({
     this.completedSinceLastAd = 0,
     this.lastShownAtMs = -4611686018427387904,
-    this.everyNth = 3,
+    this.everyNth = 1,
     this.minIntervalMs = 20000,
   });
 
@@ -39,6 +39,6 @@ class AdGate {
   static bool shouldInitSdk({required bool canRequestAds, required bool consentError}) => canRequestAds || consentError;
 
   /// Banner and interstitial visibility. Never for Pro, and only after the SDK is ready.
-  static bool showAds({required bool isPro, required bool forceHidden, required bool mayRequestAds, required bool sdkReady}) =>
-      !isPro && !forceHidden && mayRequestAds && sdkReady;
+  static bool showAds({required bool isPro, required bool mayRequestAds, required bool sdkReady}) =>
+      !isPro && mayRequestAds && sdkReady;
 }

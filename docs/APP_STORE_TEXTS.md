@@ -28,7 +28,7 @@ One hundred and ten levels open in a smooth line, from a cluttered corner of abo
 
 Stars reward a clean clear. Undo steps back. A hint highlights one free item: a few are free, and a short video can earn another. If the tray fills up, you can step back or watch a short video for two extra slots. Tidyalo Pro is a one-time purchase: it removes ads and includes unlimited hints.
 
-Banners stay on the menus. A full-screen ad, when one appears, waits until a level is already over, and only every few levels. Never in the middle of a room.
+Banners stay on the menus. A full-screen ad, when one appears, waits until a level is already over. Never in the middle of a room. Remove ads is in Settings from the first launch.
 
 A daily room is there when you want one more, and it does not touch your level map.
 
@@ -48,7 +48,7 @@ Einhundertzehn Level werden langsam dichter, von einer vollen Ecke mit etwa zwan
 
 Sterne belohnen ein sauberes Räumen. Rückgängig geht einen Schritt zurück. Ein Hinweis markiert einen freien Gegenstand: ein paar sind gratis, ein kurzes Video bringt einen weiteren. Ist die Ablage voll, kannst du zurückgehen oder ein kurzes Video für zwei weitere Plätze ansehen. Tidyalo Pro ist ein Einmalkauf: keine Werbung und unbegrenzte Hinweise.
 
-Banner bleiben in den Menüs. Eine ganzseitige Anzeige, falls eine kommt, wartet bis das Level vorbei ist, und nur alle paar Level. Nie mitten im Raum.
+Banner bleiben in den Menüs. Eine ganzseitige Anzeige, falls eine kommt, wartet bis das Level vorbei ist. Nie mitten im Raum. Werbung entfernen liegt von Anfang an in den Einstellungen.
 
 Ein Raum des Tages liegt bereit, wenn du noch einen möchtest, und er lässt deine Levelkarte in Ruhe.
 
@@ -68,7 +68,7 @@ Englisch, Deutsch und Arabisch.
 
 النجوم تكافئ ترتيبًا نظيفًا. التراجع يرجع خطوة. التلميح يُبرز غرضًا حرًا: تبدأ ببعض التلميحات المجانية، ويمكن لمقطع قصير أن يمنحك تلميحًا آخر. إذا امتلأت الصينية يمكنك التراجع أو مشاهدة مقطع قصير لمكانين إضافيين. تيديالو برو شراء لمرة واحدة: يزيل الإعلانات ويمنحك تلميحات بلا حد.
 
-يبقى الشريط الإعلاني في القوائم. والإعلان بملء الشاشة، إن ظهر، ينتظر حتى ينتهي المستوى، ولا يأتي إلا بعد بضعة مستويات. أبدًا في منتصف الغرفة.
+يبقى الشريط الإعلاني في القوائم. والإعلان بملء الشاشة، إن ظهر، ينتظر حتى ينتهي المستوى. أبدًا في منتصف الغرفة. إزالة الإعلانات موجودة في الإعدادات من أول تشغيل.
 
 غرفة اليوم جاهزة حين تريد غرفة إضافية، وهي لا تمسّ خريطة مستوياتك.
 

@@ -15,9 +15,9 @@ void _log(String msg) {
 
 /// Consent (UMP) → App Tracking Transparency → Mobile Ads init → ad loading.
 ///
-/// Banners only on menus. Interstitials only after a finished level (every 3rd,
-/// at least 20 seconds apart). Rewarded ads only when the player asks for a
-/// hint or extra holding slots.
+/// Banners only on menus. Interstitials only after a finished level (at least
+/// 20 seconds apart). Rewarded ads only when the player asks for a hint or
+/// extra holding slots.
 class AdsService extends ChangeNotifier {
   AdsService._();
   static final AdsService instance = AdsService._();
@@ -32,10 +32,7 @@ class AdsService extends ChangeNotifier {
   /// Tidyalo Pro. Removes ads and unlocks unlimited hints.
   bool isPro = false;
 
-  /// Debug / screenshot switch.
-  bool forceHidden = false;
-
-  bool get showAds => AdGate.showAds(isPro: isPro, forceHidden: forceHidden, mayRequestAds: mayRequestAds, sdkReady: sdkReady);
+  bool get showAds => AdGate.showAds(isPro: isPro, mayRequestAds: mayRequestAds, sdkReady: sdkReady);
 
   bool _attached = false;
   bool _initStarted = false;
