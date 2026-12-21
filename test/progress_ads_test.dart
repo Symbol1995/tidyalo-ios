@@ -33,16 +33,15 @@ void main() {
     expect(state.progress.freeHints, 1);
   });
 
-  test('interstitials wait for every third clear and a quiet gap', () {
+  test('interstitials wait for one clear and a quiet gap', () {
     var pacing = const AdPacing();
-    pacing = pacing.onLevelFinished();
-    pacing = pacing.onLevelFinished();
+    expect(pacing.everyNth, 1);
     expect(pacing.shouldShow(0), isFalse);
     pacing = pacing.onLevelFinished();
     expect(pacing.shouldShow(0), isTrue);
     pacing = pacing.onShown(1000);
     expect(pacing.shouldShow(1000 + 19999), isFalse);
-    pacing = pacing.onLevelFinished().onLevelFinished().onLevelFinished();
+    pacing = pacing.onLevelFinished();
     expect(pacing.shouldShow(1000 + 20000), isTrue);
   });
 
@@ -51,11 +50,11 @@ void main() {
     expect(AdGate.shouldInitSdk(canRequestAds: false, consentError: true), isTrue);
     expect(AdGate.shouldInitSdk(canRequestAds: false, consentError: false), isFalse);
     expect(
-      AdGate.showAds(isPro: true, forceHidden: false, mayRequestAds: true, sdkReady: true),
+      AdGate.showAds(isPro: true, mayRequestAds: true, sdkReady: true),
       isFalse,
     );
     expect(
-      AdGate.showAds(isPro: false, forceHidden: false, mayRequestAds: true, sdkReady: true),
+      AdGate.showAds(isPro: false, mayRequestAds: true, sdkReady: true),
       isTrue,
     );
   });

@@ -10,7 +10,7 @@ One hundred and ten levels, plus a daily room. Early rooms already hold twenty-o
 
 Stars, undo, shuffle, and hints. A few hints are free, and a rewarded ad can earn another or add two tray slots after the tray fills. **Tidyalo Pro** (`tidyalo_remove_ads_pro`) removes ads and includes unlimited hints.
 
-Banners only on the home screen, the level map, and settings. An interstitial, when pacing allows, runs after a level is finished (every third clear, and not twice in twenty seconds). Never mid-level.
+Banners only on the home screen, the level map, and settings. An interstitial, when pacing allows, runs after a level is finished (after each clear, and not twice in twenty seconds). Never mid-level. Remove ads (Tidyalo Pro) is in Settings from the first launch, and the hint button is on every level.
 
 ## Build
 

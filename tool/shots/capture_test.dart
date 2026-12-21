@@ -7,7 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tidyalo/core/game.dart';
 import 'package:tidyalo/main.dart';
-import 'package:tidyalo/services/ads_service.dart';
 import 'package:tidyalo/services/feedback.dart';
 import 'package:tidyalo/state/app_state.dart';
 import 'package:tidyalo/state/progress.dart';
@@ -19,7 +18,6 @@ void main() {
     AudioService.instance.platformEnabled = false;
     Haptics.platformEnabled = false;
     Motion.ambient = false;
-    AdsService.instance.forceHidden = true;
     await tester.runAsync(_loadFonts);
 
     const shots = <(String, Size, double)>[
@@ -104,7 +102,6 @@ void main() {
     AudioService.instance.platformEnabled = false;
     Haptics.platformEnabled = false;
     Motion.ambient = false;
-    AdsService.instance.forceHidden = true;
     await tester.runAsync(_loadFonts);
     final dir = Directory('/tmp/tidy_frames');
     dir.createSync(recursive: true);
